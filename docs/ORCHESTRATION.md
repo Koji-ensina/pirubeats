@@ -1,0 +1,47 @@
+# Orquestração do MVP
+
+O MVP do plano foi dividido em frentes que rodam em paralelo, cada uma numa sessão própria do Claude Code com o modelo mais adequado ao tipo de trabalho. Uma sessão orquestradora mantém o contrato, integra os ramos e revisa.
+
+## Sessões
+
+| Sessão | Modelo | Por quê esse modelo | Pastas que é dona | Ramo |
+| --- | --- | --- | --- | --- |
+| Orquestrador | Opus | Decisões de arquitetura, contrato, merge e revisão | `packages/shared`, `docs/`, arquivos da raiz | `ccr-57c92c95-r2zmxx` |
+| Engine + servidor | Opus | Regras com muitos casos de borda (desafio, roubo, fichas, tempo), informação escondida e reconexão: erro aqui estraga a partida | `packages/engine`, `apps/server` | `cronobeat/engine-server` |
+| Site | Sonnet | Muito código de interface bem conhecido (Next.js, dnd-kit, Framer Motion, players de mídia); volume alto, risco lógico baixo | `apps/web` | `cronobeat/web` |
+| Importador + catálogo | Sonnet | Integração com APIs (Deezer, MusicBrainz, YouTube), limites de taxa e curadoria de dados | `packages/importer`, `data/` | `cronobeat/importer-catalog` |
+| Texto | Haiku | Funções pequenas, bem especificadas e testáveis (normalização, comparação aproximada, limpeza de títulos) | `packages/text` | `cronobeat/text` |
+
+Regra: cada sessão só edita as pastas de que é dona. Mudança no contrato (`packages/shared`) é pedida ao orquestrador; enquanto isso, a sessão pode declarar um tipo local e anotar a pendência no relatório final. Conflitos em `package-lock.json` são resolvidos pelo orquestrador no merge (ele regenera o arquivo).
+
+## Contrato
+
+- `packages/shared/src/types.ts`: `Song`, `PublicRoomState`, `RoomConfig`, `RULES`, `DEFAULT_CONFIG`.
+- `packages/shared/src/protocol.ts`: `ClientMessages` (navegador → servidor), `ServerMessages` (servidor → navegador), `DjPlayCommand`, `JoinOptions`, `ROOM_NAME`.
+- Regra de ouro: artista, título e ano da carta em jogo só saem do servidor (a) na mensagem `djPlay` para o DJ, e só com `nowPlaying` quando a fonte é YouTube, ou (b) no estado público na fase `reveal`.
+
+## APIs entre pacotes
+
+- `@cronobeat/text` (Haiku) exporta: `normalize`, `similarity`, `matchesAnswer`, `cleanYouTubeTitle`, `slugify`.
+- `@cronobeat/engine` (Opus) exporta funções puras: criar partida, aplicar ação, avançar o relógio, projetar o estado público e listar efeitos (ex.: mandar `djPlay`). Usa `matchesAnswer` de `@cronobeat/text` para os palpites.
+- `@cronobeat/importer` (Sonnet) exporta: ler playlist (Deezer, YouTube, texto), casar com o Deezer, achar o ano, buscar URL fresca da prévia (`getPreviewUrl(deezerId)`), usado pelo servidor.
+- `apps/server` serve a sala Colyseus e expõe HTTP: `GET /decks`, `POST /import` (lança importação), `GET /import/:id`, `PUT /decks/:id` (salva revisão de anos).
+
+## Ordem de integração
+
+1. Texto (Haiku) — é a mais curta e o engine depende dela.
+2. Engine + servidor e Importador + catálogo.
+3. Site, ligado ao servidor real.
+4. Orquestrador: merge, teste de ponta a ponta com navegadores simulados (Playwright), ajustes.
+
+## Status
+
+Atualizado pelo orquestrador a cada merge.
+
+| Frente | Status |
+| --- | --- |
+| Base do monorepo e contrato | feito |
+| Texto | em andamento |
+| Engine + servidor | em andamento |
+| Importador + catálogo | em andamento |
+| Site | em andamento |
