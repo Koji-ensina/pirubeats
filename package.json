@@ -12,7 +12,8 @@
     "test": "vitest run",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "dev:server": "npm run dev -w @cronobeat/server",
-    "dev:web": "npm run dev -w @cronobeat/web"
+    "dev:web": "npm run dev -w @cronobeat/web",
+    "celular": "node scripts/celular.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

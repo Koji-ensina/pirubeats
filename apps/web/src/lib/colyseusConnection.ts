@@ -8,7 +8,7 @@ import {
   type JoinOptions,
   type PublicRoomState,
 } from "@cronobeat/shared";
-import { BaseConnection, SERVER_URL, clearSession, saveSession, type SavedSession } from "./connection";
+import { BaseConnection, serverUrl, clearSession, saveSession, type SavedSession } from "./connection";
 
 /**
  * Conexão real com o servidor Colyseus. O estado vem pela mensagem `state` (JSON simples),
@@ -31,14 +31,14 @@ export class ColyseusConnection extends BaseConnection {
 
   static async create(options: JoinOptions): Promise<ColyseusConnection> {
     const conn = new ColyseusConnection(options);
-    const client = new Client(SERVER_URL);
+    const client = new Client(serverUrl());
     conn.attach(await client.create(ROOM_NAME, options));
     return conn;
   }
 
   static async join(code: string, options: JoinOptions): Promise<ColyseusConnection> {
     const conn = new ColyseusConnection(options);
-    const client = new Client(SERVER_URL);
+    const client = new Client(serverUrl());
     conn.attach(await client.joinById(code.trim().toUpperCase(), options));
     return conn;
   }
@@ -46,7 +46,7 @@ export class ColyseusConnection extends BaseConnection {
   static async resume(saved: SavedSession): Promise<ColyseusConnection | null> {
     const conn = new ColyseusConnection({ nickname: saved.nickname, avatar: saved.avatar, reconnectToken: saved.reconnectToken });
     try {
-      const client = new Client(SERVER_URL);
+      const client = new Client(serverUrl());
       conn.attach(await client.reconnect(saved.reconnectToken));
       return conn;
     } catch {
@@ -97,7 +97,7 @@ export class ColyseusConnection extends BaseConnection {
       return;
     }
     try {
-      const client = new Client(SERVER_URL);
+      const client = new Client(serverUrl());
       this.attach(await client.reconnect(token));
     } catch {
       setTimeout(() => void this.tryReconnect(attempt + 1), 5000);

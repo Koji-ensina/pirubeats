@@ -51,7 +51,11 @@ async function act(page) {
 }
 
 async function main() {
-  const browser = await chromium.launch();
+  // Teste local: fala direto com o servidor, sem proxy de rede no meio.
+  const args = ["--no-proxy-server"];
+  // HOST_MAP=nome: simula abrir o site por um endereço que não é localhost (como no celular).
+  if (process.env.HOST_MAP) args.push(`--host-resolver-rules=MAP ${process.env.HOST_MAP} 127.0.0.1`);
+  const browser = await chromium.launch({ args });
   const dj = await newPage(browser, "dj");
   await dj.goto(BASE);
   await dj.getByRole("link", { name: "Criar sala" }).click();

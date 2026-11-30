@@ -24,3 +24,19 @@ npm test
 npm run dev:server   # porta 2567
 npm run dev:web      # porta 3000
 ```
+
+## Testar nos celulares (mesmo Wi-Fi)
+
+No computador (Node 22+), com o computador e os celulares no mesmo Wi-Fi:
+
+```bash
+git clone https://github.com/koji-ensina/pirubeats.git
+cd pirubeats
+git checkout ccr-57c92c95-r2zmxx
+npm install
+npm run celular
+```
+
+O terminal mostra um endereço como `http://192.168.0.10:3000`. Abra esse endereço no celular do DJ (o que vai na caixa de som), crie a sala e os amigos entram pelo QR code. Se o celular não abrir a página, libere as portas 3000 e 2567 no firewall do computador (Windows e macOS perguntam na primeira vez). `Ctrl+C` para parar.
+
+Sem HTTPS, o navegador não deixa o site manter a tela ligada: no celular do DJ, desligue o bloqueio automático de tela durante a partida.

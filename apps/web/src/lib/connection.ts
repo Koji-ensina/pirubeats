@@ -7,6 +7,7 @@
  * - Como o código curto da sala vira uma sala Colyseus ainda não está definido: tudo isso está
  *   isolado em `joinRoom` / `createRoom` abaixo e em `colyseusConnection.ts`.
  */
+import { DEFAULT_SERVER_PORT } from "@cronobeat/shared";
 import type {
   ClientMessages,
   ClientMessageType,
@@ -143,11 +144,21 @@ export function isMockEnabled(): boolean {
   }
 }
 
-export const SERVER_URL: string = process.env.NEXT_PUBLIC_SERVER_URL ?? "ws://localhost:2567";
+/**
+ * Endereço do servidor de salas. Sem NEXT_PUBLIC_SERVER_URL, usa o mesmo host em que o site foi
+ * aberto, na porta 2567: assim, abrindo http://192.168.0.10:3000 no celular, o site fala com
+ * ws://192.168.0.10:2567 sem configurar nada (teste na rede de casa).
+ */
+export function serverUrl(): string {
+  if (process.env.NEXT_PUBLIC_SERVER_URL) return process.env.NEXT_PUBLIC_SERVER_URL;
+  if (typeof window === "undefined") return `ws://localhost:${DEFAULT_SERVER_PORT}`;
+  const proto = window.location.protocol === "https:" ? "wss" : "ws";
+  return `${proto}://${window.location.hostname}:${DEFAULT_SERVER_PORT}`;
+}
 
 /** Endereço HTTP do mesmo servidor (para GET /decks etc.). */
 export function serverHttpUrl(): string {
-  return SERVER_URL.replace(/^ws/, "http");
+  return serverUrl().replace(/^ws/, "http");
 }
 
 /* ------------------------------------------------------------------ */
