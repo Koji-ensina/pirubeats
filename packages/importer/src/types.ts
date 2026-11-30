@@ -27,6 +27,7 @@ export interface DeezerTrack {
   isrc?: string;
   preview?: string;
   rank?: number;
+  duration?: number;
   release_date?: string;
   artist: { id?: number; name: string };
   album?: { id?: number; title: string; release_date?: string };
