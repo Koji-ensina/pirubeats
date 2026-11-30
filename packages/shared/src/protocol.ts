@@ -2,10 +2,12 @@
  * Mensagens trocadas entre navegador e servidor de salas (Colyseus).
  * Nome da sala no Colyseus: ROOM_NAME. O estado público sincronizado tem o formato PublicRoomState.
  */
-import type { AudioSource, RoomConfig } from "./types.js";
+import type { AudioSource, PublicRoomState, RoomConfig } from "./types.js";
 
 export const ROOM_NAME = "cronobeat";
 export const DEFAULT_SERVER_PORT = 2567;
+/** Servidor: pacote "colyseus"; site: pacote "@colyseus/sdk". Mesma versão menor nos dois. */
+export const COLYSEUS_VERSION = "0.18";
 
 /** Opções ao criar/entrar na sala (client.create / client.joinById). */
 export interface JoinOptions {
@@ -67,6 +69,13 @@ export interface DjPlayCommand {
 
 /** Servidor -> navegador(es). */
 export interface ServerMessages {
+  /**
+   * Estado público completo, enviado a todos a cada mudança e a quem (re)entra.
+   * Optamos por JSON simples em vez do schema do Colyseus: poucos jogadores, payload pequeno,
+   * e o site não depende de classes do servidor. serverNow permite corrigir o relógio local
+   * para exibir o cronômetro (phaseEndsAt).
+   */
+  state: { state: PublicRoomState; serverNow: number };
   /** Só para o DJ. */
   djPlay: DjPlayCommand;
   /** Só para o DJ: parar o som (fim da rodada, pular). */

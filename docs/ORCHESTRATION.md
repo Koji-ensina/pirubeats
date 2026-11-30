@@ -24,8 +24,9 @@ Regra: cada sessão só edita as pastas de que é dona. Mudança no contrato (`p
 
 - `@cronobeat/text` (Haiku) exporta: `normalize`, `similarity`, `matchesAnswer`, `cleanYouTubeTitle`, `slugify`.
 - `@cronobeat/engine` (Opus) exporta funções puras: criar partida, aplicar ação, avançar o relógio, projetar o estado público e listar efeitos (ex.: mandar `djPlay`). Usa `matchesAnswer` de `@cronobeat/text` para os palpites.
-- `@cronobeat/importer` (Sonnet) exporta: ler playlist (Deezer, YouTube, texto), casar com o Deezer, achar o ano, buscar URL fresca da prévia (`getPreviewUrl(deezerId)`), usado pelo servidor.
-- `apps/server` serve a sala Colyseus e expõe HTTP: `GET /decks`, `POST /import` (lança importação), `GET /import/:id`, `PUT /decks/:id` (salva revisão de anos).
+- `@cronobeat/importer` (Sonnet) exporta: ler playlist (Deezer, YouTube, texto), casar com o Deezer, achar o ano, e um armazenamento de correções de ano.
+- `apps/server` serve a sala Colyseus (estado enviado pela mensagem `state`, em JSON simples), busca a URL fresca da prévia do Deezer na hora de tocar, e expõe HTTP: `GET /decks`, `GET /decks/:id`, `PUT /decks/:id` (salva revisão de anos). As rotas `POST /import` e `GET /import/:id` são ligadas ao importador pelo orquestrador na integração.
+- Regras detalhadas: [`docs/RULES.md`](RULES.md).
 
 ## Ordem de integração
 
