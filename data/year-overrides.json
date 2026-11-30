@@ -573,10 +573,10 @@
     "title": "Someone You Loved"
   },
   "ES5109500537": {
-    "year": 1993,
+    "year": 1995,
     "artist": "Los Del Río",
     "title": "Macarena",
-    "note": "Deezer traz o Bayside Boys Remix (1995/96), que estourou no mundo; a gravação original de Los del Río é de 1993. Escolhido o original."
+    "note": "A faixa do Deezer (3:50) é o remix dos Bayside Boys (1995), não o original de 1993."
   },
   "GBAAA9600008": {
     "year": 1996,
@@ -755,10 +755,10 @@
     "title": "Boys Don't Cry"
   },
   "NZUM71200031": {
-    "year": 2013,
+    "year": 2012,
     "artist": "Lorde",
     "title": "Royals",
-    "note": "Deezer data o EP/álbum; compacto de 2013."
+    "note": "Lançada no EP The Love Club (nov/2012), antes do álbum Pure Heroine."
   },
   "QZES71982312": {
     "year": 2019,
@@ -766,10 +766,10 @@
     "title": "Dance Monkey"
   },
   "SEAMA8777131": {
-    "year": 1987,
+    "year": 1990,
     "artist": "Roxette",
     "title": "It Must Have Been Love",
-    "note": "Gravação original (compacto de Natal, 1987); a versão de Uma Linda Mulher é de 1990. Deezer traz coletânea (2002)."
+    "note": "A faixa do Deezer é a versão da trilha de Pretty Woman (1990), não a de 1987."
   },
   "SEAYD7601020": {
     "year": 1976,
@@ -1018,6 +1018,12 @@
     "artist": "Miley Cyrus",
     "title": "Flowers"
   },
+  "USSM16401131": {
+    "year": 1965,
+    "artist": "Simon & Garfunkel",
+    "title": "The Sound of Silence",
+    "note": "Versão elétrica (álbum Sounds of Silence / compacto de 1965); a faixa anterior era a Reprise da trilha de The Graduate."
+  },
   "USSM18100116": {
     "year": 1981,
     "artist": "Journey",
@@ -1052,15 +1058,16 @@
     "note": "Álbum Thriller (1982); o compacto saiu em 1984, mas a gravação é de 1982."
   },
   "USSM19902990": {
-    "year": 1983,
+    "year": 1982,
     "artist": "Michael Jackson",
-    "title": "Beat It"
+    "title": "Beat It",
+    "note": "Álbum Thriller (nov/1982), igual à faixa-título."
   },
   "USSM19902991": {
-    "year": 1983,
+    "year": 1982,
     "artist": "Michael Jackson",
     "title": "Billie Jean",
-    "note": "Deezer diz 2009 (reedição); álbum Thriller / compacto de 1983."
+    "note": "Álbum Thriller (nov/1982), igual à faixa-título."
   },
   "USSM19918649": {
     "year": 1964,

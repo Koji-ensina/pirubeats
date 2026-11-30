@@ -1,4 +1,4 @@
-import { cleanYouTubeTitle } from "./textShim.js";
+import { cleanYouTubeTitle } from "@cronobeat/text";
 import type { FetchLike, TrackQuery } from "./types.js";
 import { MAX_TRACKS } from "./types.js";
 
@@ -100,6 +100,8 @@ export function createYouTubeReader(fetchFn: FetchLike = fetch, env: Record<stri
 export function youtubeItemsToQueries(items: YouTubeItem[]): TrackQuery[] {
   return items.map((it) => {
     const c = cleanYouTubeTitle(it.title, it.channel);
-    return { raw: it.title, artist: c.artist ?? "", title: c.title, ambiguous: Boolean(c.artist) };
+    // Sem separar artista e título: manda o título cru e deixa a busca do Deezer decidir.
+    if (!c) return { raw: it.title, artist: "", title: it.title, ambiguous: false };
+    return { raw: it.title, artist: c.artist, title: c.title, ambiguous: true };
   });
 }

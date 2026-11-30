@@ -17,7 +17,8 @@
     "@cronobeat/engine": "*",
     "@cronobeat/shared": "*",
     "express": "^5.1.0",
-    "tsx": "^4.19.0"
+    "tsx": "^4.19.0",
+    "@cronobeat/importer": "*"
   },
   "devDependencies": {
     "@colyseus/sdk": "~0.18.10",

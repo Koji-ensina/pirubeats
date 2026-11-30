@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Song } from "@cronobeat/shared";
-import { slugify } from "./textShim.js";
+import { slugify } from "@cronobeat/text";
 
 export interface YearOverride {
   year: number;
@@ -31,11 +31,11 @@ export class YearOverrides {
   }
 
   static keyFor(song: Pick<Song, "isrc" | "artist" | "title">): string {
-    return song.isrc ? song.isrc.toUpperCase() : slugify(`${song.artist} ${song.title}`);
+    return song.isrc ? song.isrc.toUpperCase() : slugify(song.artist, song.title);
   }
 
   get(song: Pick<Song, "isrc" | "artist" | "title">): YearOverride | undefined {
-    return this.map[YearOverrides.keyFor(song)] ?? this.map[slugify(`${song.artist} ${song.title}`)];
+    return this.map[YearOverrides.keyFor(song)] ?? this.map[slugify(song.artist, song.title)];
   }
 
   set(song: Pick<Song, "isrc" | "artist" | "title">, year: number, note?: string): void {

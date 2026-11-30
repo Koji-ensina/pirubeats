@@ -1,5 +1,5 @@
 import { RateLimiter, getJson, sleep } from "./http.js";
-import { similarity } from "./textShim.js";
+import { similarity } from "@cronobeat/text";
 import type { FetchLike } from "./types.js";
 import { MB_USER_AGENT } from "./types.js";
 

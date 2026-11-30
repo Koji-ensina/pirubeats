@@ -48,13 +48,20 @@ export function ImportScreen() {
       const { id } = await api.start(source.trim());
       setJob({ id, status: "running", progress: 0, total: 0, done: 0, songs: [] });
       watch(id);
-    } catch {
-      setError("O importador ainda não está disponível. Tente de novo mais tarde.");
+    } catch (e) {
+      setError(
+        e instanceof Error && e.message === "busy"
+          ? "Já tem uma playlist sendo importada. Espere um pouco e tente de novo."
+          : "Não consegui falar com o importador. Tente de novo em alguns segundos.",
+      );
     }
   };
 
   const setYear = (id: string, year: number) => setSongs((list) => list.map((s) => (s.id === id ? { ...s, year, yearFlag: undefined } : s)));
   const doubtful = songs.filter((s) => s.yearFlag).length;
+  const maxYear = new Date().getFullYear();
+  const invalidYears = songs.filter((s) => !Number.isInteger(s.year) || s.year < 1900 || s.year > maxYear).length;
+  const unmatched = job?.status === "done" ? (job.unmatched ?? []) : [];
 
   const save = async () => {
     if (!job) return;
@@ -85,7 +92,7 @@ export function ImportScreen() {
       <header>
         <p className="eyebrow">Sua playlist</p>
         <h1 className="h1">Importar playlist</h1>
-        <p className="muted">Cole o link de uma playlist do Spotify, YouTube ou Deezer, ou uma lista com uma música por linha (Artista - Título).</p>
+        <p className="muted">Cole o link de uma playlist do Deezer ou do YouTube, ou uma lista com uma música por linha (Artista - Título). Playlist do Spotify ou da Apple Music: converta para o Deezer (TuneMyMusic, Soundiiz) ou cole a lista de músicas.</p>
       </header>
 
       <label className="field">
@@ -114,6 +121,18 @@ export function ImportScreen() {
       {songs.length > 0 && (
         <section className="stack" aria-label="Músicas importadas">
           <h2 className="h2">Confira os anos</h2>
+          {unmatched.length > 0 && (
+            <details className="muted small">
+              <summary>
+                {unmatched.length === 1 ? "1 música não foi encontrada no Deezer e ficou de fora" : `${unmatched.length} músicas não foram encontradas no Deezer e ficaram de fora`}
+              </summary>
+              <ul>
+                {unmatched.map((u) => (
+                  <li key={u}>{u}</li>
+                ))}
+              </ul>
+            </details>
+          )}
           {doubtful > 0 && (
             <p className="alert alert-warn" role="status">
               ⚠️ {doubtful} {doubtful === 1 ? "música com ano duvidoso" : "músicas com anos duvidosos"}. Vale conferir.
@@ -135,8 +154,8 @@ export function ImportScreen() {
             ))}
           </ul>
           <div className="sticky-actions">
-            <button className="btn btn-primary btn-lg" disabled={saving} onClick={() => void save()}>
-              {saving ? "Salvando…" : "Salvar baralho"}
+            <button className="btn btn-primary btn-lg" disabled={saving || invalidYears > 0} onClick={() => void save()}>
+              {saving ? "Salvando…" : invalidYears > 0 ? `Confira ${invalidYears === 1 ? "1 ano" : `${invalidYears} anos`}` : "Salvar baralho"}
             </button>
           </div>
         </section>

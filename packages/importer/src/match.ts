@@ -1,4 +1,4 @@
-import { normalize, similarity } from "./textShim.js";
+import { normalize, similarity } from "@cronobeat/text";
 import type { DeezerTrack, TrackQuery } from "./types.js";
 
 const VERSION_PENALTY =

@@ -45,8 +45,9 @@ Atualizado pelo orquestrador a cada merge.
 | Texto (Haiku) | integrado: 99 testes; regra de dupla só para artista |
 | Engine + servidor (Opus) | integrado: 61 testes + 6 de contrato; usa `@cronobeat/text` |
 | Site (Sonnet) | integrado: build ok; partida real com 3 navegadores passa (`apps/web/e2e/real.cjs`) |
-| Importador + catálogo (Sonnet) | em andamento: gerando `data/catalog.json` |
-| Rotas `/import` no servidor | pendente (orquestrador, depois do importador) |
+| Importador + catálogo (Sonnet) | integrado: 211 músicas em 4 pacotes (30 com vídeo); 2ª revisão de anos pelo orquestrador em `data/catalog-review.md` |
+| Rotas `/import` no servidor | feito: `POST /import`, `GET /import/:id`, revisão salva por `PUT /decks/:id` e correções em `data/year-overrides.json` |
+| Publicação | `render.yaml` + `docs/DEPLOY.md` |
 
 ## Mudanças de contrato feitas na integração
 
@@ -54,3 +55,10 @@ Atualizado pelo orquestrador a cada merge.
 - `DjPlayCommand.youtubeAltId`.
 - `matchesAnswer(guess, target, { kind })`: a regra de dupla ("xororo" vale por "Chitãozinho e Xororó") só vale para artista.
 - `packages/shared` sem `.js` nos imports.
+- `PUT /decks/:id` aceita também `[{ songId, year }]` de uma importação terminada (tela de revisão).
+
+## Pendências
+
+- Cruzar o catálogo com o MusicBrainz (não respondeu em nenhum ambiente de nuvem); os anos são revisão manual.
+- Pacote sertanejo-pagode-axé pequeno (18) e pop internacional grande (110): o baralho "basic" sorteia sem ponderar.
+- Testar em celular de verdade: som (YouTube e Deezer), QR code e reconexão.

@@ -131,3 +131,18 @@ Só os casos duvidosos ou corrigidos. "Encontrado" é o ano que as fontes autom�
 | Whitney Houston — I Will Always Love You | 1992 (deezer) | 1992 | Regravação de Whitney (trilha de O Guarda-Costas, 1992); a canção original de Dolly Parton é de 1974. |
 | Zé Ramalho — Chão de Giz | 2013 (deezer) | 1978 | Deezer traz coletânea (2013); álbum Zé Ramalho (1978). |
 | Zeca Pagodinho — Deixa A Vida Me Levar | 2019 (deezer) | 2002 | Deezer diz 2019; álbum Deixa a Vida Me Levar (2002). |
+
+## Segunda revisão (orquestrador)
+
+Conferida a lista inteira e, nos casos de dúvida, o álbum da faixa no Deezer. Critério: o ano é o do primeiro lançamento da **gravação que toca** (como diz o tipo `Song`).
+
+| Música | Antes | Agora | Por quê |
+| --- | --- | --- | --- |
+| Simon & Garfunkel — The Sound of Silence | 1964 | 1965 | A faixa era a "Reprise" da trilha de The Graduate (1968). Trocada pela versão elétrica do álbum Sounds of Silence (Deezer 15275788), o compacto de 1965. |
+| Michael Jackson — Billie Jean | 1983 | 1982 | Álbum Thriller (nov/1982), como a faixa-título. Faixa trocada da coletânea This Is It pela do Thriller (831313). |
+| Michael Jackson — Beat It | 1983 | 1982 | Idem (831272). |
+| Roxette — It Must Have Been Love | 1987 | 1990 | A faixa do Deezer é a versão de Pretty Woman (1990). |
+| Los del Río — Macarena | 1993 | 1995 | A faixa do Deezer (3:50) é o remix dos Bayside Boys (1995). |
+| Lorde — Royals | 2013 | 2012 | Saiu no EP The Love Club (nov/2012). |
+
+Pendente: cruzar o catálogo com o MusicBrainz, que não respondeu em nenhum dos ambientes. Ao reconstruir o catálogo com o script, conferir que The Sound of Silence e as do Michael Jackson continuam nas faixas acima.

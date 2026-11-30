@@ -25,6 +25,8 @@ export interface ImportJob {
   total: number;
   done: number;
   songs: ImportedSong[];
+  /** Linhas da playlist que não foram achadas no Deezer. */
+  unmatched?: string[];
   error?: string;
   deckId?: string;
 }
@@ -43,6 +45,7 @@ export class HttpImportApi implements ImportApi {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ source }),
     });
+    if (r.status === 429) throw new Error("busy");
     if (!r.ok) throw new Error("import_failed");
     return (await r.json()) as { id: string };
   }
@@ -100,11 +103,8 @@ export class MockImportApi implements ImportApi {
   }
 }
 
-/**
- * Enquanto o backend do importador não está ligado, a tela usa o mock.
- * O orquestrador liga com NEXT_PUBLIC_IMPORT_API=http (e ?mock=1 continua forçando o mock).
- */
+/** Importador do servidor; o falso só com ?mock=1 ou NEXT_PUBLIC_IMPORT_API=mock. */
 export function getImportApi(): ImportApi {
-  const real = process.env.NEXT_PUBLIC_IMPORT_API === "http" && !isMockEnabled();
-  return real ? new HttpImportApi() : new MockImportApi();
+  const mock = process.env.NEXT_PUBLIC_IMPORT_API === "mock" || isMockEnabled();
+  return mock ? new MockImportApi() : new HttpImportApi();
 }

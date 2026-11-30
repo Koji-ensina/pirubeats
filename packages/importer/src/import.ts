@@ -4,7 +4,7 @@ import { pickBest } from "./match.js";
 import { MusicBrainzClient } from "./musicbrainz.js";
 import { YearOverrides } from "./overrides.js";
 import { parsePlaylistInput } from "./parse.js";
-import { slugify } from "./textShim.js";
+import { slugify } from "@cronobeat/text";
 import type { DeezerTrack, FetchLike, ImportProgress, ImportResult, TrackQuery } from "./types.js";
 import { MAX_TRACKS } from "./types.js";
 import { decideYear, deezerYear } from "./year.js";
@@ -60,7 +60,7 @@ export async function buildSong(
   });
   if (decision.year === undefined) return null;
   return {
-    id: slugify(`${artist} ${title}`),
+    id: slugify(artist, title),
     artist,
     title,
     year: decision.year,

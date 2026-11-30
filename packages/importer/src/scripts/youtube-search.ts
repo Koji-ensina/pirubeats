@@ -1,4 +1,4 @@
-import { normalize, similarity } from "../textShim.js";
+import { normalize, similarity } from "@cronobeat/text";
 
 export interface YtCandidate {
   videoId: string;

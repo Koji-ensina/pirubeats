@@ -12,6 +12,7 @@ import { DeckStore, DeckValidationError, DECK_ID_RE, validateSongs } from "./dec
 import { DeezerPreviewResolver, type PreviewResolver } from "./preview.js";
 import { isValidCode, normalizeCode, RoomCodeRegistry } from "./roomCodes.js";
 import { YearReportLog } from "./yearReports.js";
+import { ImportJobs, ImportLimitError, isReviewPicks, MAX_SOURCE_CHARS, type ImportFn } from "./imports.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 /** Raiz do repositório (apps/server/src -> ../../..). */
@@ -28,6 +29,8 @@ export interface AppOptions {
   corsOrigin?: string;
   previews?: PreviewResolver;
   matchesAnswer?: MatchesAnswer;
+  /** Função de importação de playlist (testes injetam uma falsa). Padrão: @cronobeat/importer. */
+  importer?: ImportFn;
   tickMs?: number;
   reconnectSeconds?: number;
   maxPreviewFailures?: number;
@@ -39,6 +42,7 @@ export interface RunningApp {
   port: number;
   url: string;
   services: Services;
+  imports: ImportJobs;
   close(): Promise<void>;
 }
 
@@ -64,7 +68,7 @@ function cors(allowed: string) {
   };
 }
 
-export function registerRoutes(app: Express, services: Services, corsOrigin: string) {
+export function registerRoutes(app: Express, services: Services, imports: ImportJobs, corsOrigin: string) {
   app.use(cors(corsOrigin));
 
   app.get("/health", (_req, res) => {
@@ -94,6 +98,33 @@ export function registerRoutes(app: Express, services: Services, corsOrigin: str
     res.json(deck);
   });
 
+  app.post("/import", express.json({ limit: "64kb" }), (req, res) => {
+    const source = (req.body as { source?: unknown } | undefined)?.source;
+    if (typeof source !== "string" || !source.trim() || source.length > MAX_SOURCE_CHARS) {
+      res.status(400).json({ error: "bad_request", message: "Mande o link da playlist ou a lista de músicas." });
+      return;
+    }
+    try {
+      const job = imports.start(source);
+      res.status(202).json({ id: job.id });
+    } catch (err) {
+      if (err instanceof ImportLimitError) {
+        res.status(429).json({ error: "busy", message: err.message });
+        return;
+      }
+      throw err;
+    }
+  });
+
+  app.get("/import/:id", (req, res) => {
+    const job = imports.get(String(req.params.id));
+    if (!job) {
+      res.status(404).json({ error: "import_not_found" });
+      return;
+    }
+    res.json(imports.view(job));
+  });
+
   app.put("/decks/:id", express.json({ limit: "2mb" }), async (req, res) => {
     const id = String(req.params.id);
     if (!DECK_ID_RE.test(id)) {
@@ -104,8 +135,17 @@ export function registerRoutes(app: Express, services: Services, corsOrigin: str
       const body = req.body as unknown;
       const songsInput = Array.isArray(body) ? body : (body as { songs?: unknown } | undefined)?.songs;
       const name = !Array.isArray(body) && typeof (body as { name?: unknown })?.name === "string" ? (body as { name: string }).name : undefined;
-      const songs = validateSongs(songsInput);
-      const deck = await services.decks.put(id, songs, name);
+      // Vindo da tela de revisão: só { songId, year } de uma importação que terminou.
+      let reviewed: ReturnType<ImportJobs["applyReview"]>;
+      if (isReviewPicks(songsInput)) {
+        reviewed = imports.applyReview(id, songsInput);
+        if (!reviewed) {
+          res.status(404).json({ error: "import_not_found", message: "Importação não encontrada ou ainda rodando." });
+          return;
+        }
+      }
+      const songs = validateSongs(reviewed ?? songsInput);
+      const deck = await services.decks.put(id, songs, name ?? (reviewed ? `Playlist importada (${songs.length})` : undefined));
       res.json({ id: deck.id, name: deck.name, count: deck.count, kind: deck.kind });
     } catch (err) {
       if (err instanceof DeckValidationError) {
@@ -136,10 +176,17 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
     log: options.log,
   };
 
+  const imports = new ImportJobs({
+    run: options.importer,
+    overridesPath: join(dataDir, "year-overrides.json"),
+    now: options.now,
+    log: options.log,
+  });
+
   const httpServer: HttpServer = createHttpServer();
   const gameServer = new Server({
     transport: new WebSocketTransport({ server: httpServer }),
-    express: (app) => registerRoutes(app as unknown as Express, services, options.corsOrigin ?? "*"),
+    express: (app) => registerRoutes(app as unknown as Express, services, imports, options.corsOrigin ?? "*"),
     gracefullyShutdown: false,
     greet: false,
   });
@@ -151,6 +198,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
     port,
     url: `http://${options.host && options.host !== "0.0.0.0" ? options.host : "localhost"}:${port}`,
     services,
+    imports,
     async close() {
       await gameServer.gracefullyShutdown(false);
       if (httpServer.listening) await new Promise<void>((r) => httpServer.close(() => r()));
