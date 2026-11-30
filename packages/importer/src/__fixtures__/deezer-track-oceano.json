@@ -1,0 +1,22 @@
+{
+ "id": 74617609,
+ "title": "Oceano",
+ "title_short": "Oceano",
+ "title_version": "",
+ "isrc": "BRSME8900064",
+ "duration": 296,
+ "track_position": 2,
+ "disk_number": 1,
+ "rank": 709709,
+ "release_date": "1989-03-25",
+ "preview": "https://cdn.example/preview.mp3",
+ "track_token": "AAAAAWsNaANrDoFD1E3inndVxaKSSuwvuLWFyT8hcltX7_jlPTA0VcbjoKzdOgMb0kdTjaiIWaCgFZJbARRldhHTeP-H-b_AnX2PWybhhlDGcCXkjjvzaprVePhcGVWaJlt6bB0OVOXCmBr_-VErGRb0kp8ee7S0PWgOR6_y0vLNVIgQ-3mY7gD7UmvDxiWvUeGmRZdcRnguiWA_Xl8YA9BBurSAs_Rpa7bRLv8hvpisc8lxyqfs6dRMr4_PUREWpPgZc230c6vZ0Edl9WeAgAVDxYrG573eDAKmcr5e0cPqytk8RjwJ97PumIkrrLR8pUvtl4N1WMx-wFCjK-Zh1_WsRh_UO7D5zRmMvugzrPUK-vvS8iaUl05-sHi0nKjudSc1cI9jFmpraX6xuo-z6W1y6JzCSXCIs3k1vx5VBSYyEoc2_xFccFLpfoiuHpX6Q9j_zgOzgO4vuztnjWUvA8LbSnh7orQ5aGxUVA",
+ "artist": {
+  "id": 14687,
+  "name": "Djavan"
+ },
+ "album": {
+  "id": 7371939,
+  "title": "Djavan"
+ }
+}

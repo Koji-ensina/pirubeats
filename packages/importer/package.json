@@ -3,6 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
-  "dependencies": { "@cronobeat/shared": "*" }
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@cronobeat/shared": "*"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "build-catalog": "tsx src/scripts/build-catalog.ts"
+  }
 }
