@@ -38,7 +38,7 @@ function friendly(e: unknown): string {
   const msg = e instanceof Error ? e.message : String(e);
   if (/full|lotad/i.test(msg)) return "Sala lotada.";
   if (/not found|invalid|inexist|no room/i.test(msg)) return "Não achei essa sala. Confira o código.";
-  return "Não consegui conectar ao servidor. Tente de novo.";
+  return "Não consegui conectar ao servidor. Se ninguém jogou nos últimos 15 minutos, ele pode estar acordando: espere uns 30 segundos e tente de novo.";
 }
 
 export function GameProvider({ children }: { children: ReactNode }) {

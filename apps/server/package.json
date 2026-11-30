@@ -16,7 +16,8 @@
     "@colyseus/ws-transport": "^0.18.5",
     "@cronobeat/engine": "*",
     "@cronobeat/shared": "*",
-    "express": "^5.1.0"
+    "express": "^5.1.0",
+    "tsx": "^4.19.0"
   },
   "devDependencies": {
     "@colyseus/sdk": "~0.18.10",

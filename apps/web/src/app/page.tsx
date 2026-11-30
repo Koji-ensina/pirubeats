@@ -2,13 +2,21 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { HowToPlay } from "@/components/HowToPlay";
 import { Vinyl } from "@/components/Vinyl";
+import { isMockEnabled, serverHttpUrl } from "@/lib/connection";
 
 export default function Home() {
   const router = useRouter();
   const [code, setCode] = useState("");
+
+  // No plano gratuito do Render o servidor dorme depois de 15 min parado e leva ~1 min para acordar.
+  // Cutucamos /health assim que alguém abre o site, para ele já estar de pé na hora de criar a sala.
+  useEffect(() => {
+    if (isMockEnabled()) return;
+    fetch(`${serverHttpUrl()}/health`, { cache: "no-store" }).catch(() => {});
+  }, []);
 
   const join = (e: FormEvent) => {
     e.preventDefault();

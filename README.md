@@ -25,6 +25,10 @@ npm run dev:server   # porta 2567
 npm run dev:web      # porta 3000
 ```
 
+## Publicar na internet
+
+Site na Vercel e servidor no Render, no plano gratuito: passo a passo em [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
 ## Testar nos celulares (mesmo Wi-Fi)
 
 No computador (Node 22+), com o computador e os celulares no mesmo Wi-Fi:
