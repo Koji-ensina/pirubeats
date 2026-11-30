@@ -5,7 +5,6 @@
 Djavan - Oceano | mpb-rock-nacional
 Djavan - Flor de Lis | mpb-rock-nacional
 Djavan - Sina | mpb-rock-nacional
-Caetano Veloso - Sozinho | mpb-rock-nacional
 Legião Urbana - Pais e Filhos | mpb-rock-nacional
 Legião Urbana - Tempo Perdido | mpb-rock-nacional
 Legião Urbana - Eduardo e Mônica | mpb-rock-nacional
@@ -19,15 +18,12 @@ Barão Vermelho - Pro Dia Nascer Feliz | mpb-rock-nacional
 Cazuza - Exagerado | mpb-rock-nacional
 Cazuza - Ideologia | mpb-rock-nacional
 Cazuza - O Tempo Não Para | mpb-rock-nacional
-Os Paralamas do Sucesso - Alagados | mpb-rock-nacional
 Os Paralamas do Sucesso - Meu Erro | mpb-rock-nacional
 Os Paralamas do Sucesso - Lanterna dos Afogados | mpb-rock-nacional
-Ultraje a Rigor - Inútil | mpb-rock-nacional
 Skank - Garota Nacional | mpb-rock-nacional
 Jota Quest - Dias Melhores | mpb-rock-nacional
 O Rappa - Minha Alma (A Paz Que Eu Não Quero) | mpb-rock-nacional
 Pitty - Admirável Chip Novo | mpb-rock-nacional
-Raul Seixas - Maluco Beleza | mpb-rock-nacional
 Raul Seixas - Metamorfose Ambulante | mpb-rock-nacional
 Rita Lee - Ovelha Negra | mpb-rock-nacional
 Rita Lee - Mania de Você | mpb-rock-nacional
@@ -210,46 +206,19 @@ Anitta - Vai Malandra | funk-pop-br
 
 # ===== segunda leva (reforço de sertanejo/pagode/axé e funk/pop BR) =====
 Lenine - Paciência | mpb-rock-nacional
-Vanessa da Mata - Boa Sorte | mpb-rock-nacional
 Alcione - Não Deixe o Samba Morrer | sertanejo-pagode-axe
 Clara Nunes - Conto de Areia | sertanejo-pagode-axe
 Paulinho da Viola - Dança da Solidão | sertanejo-pagode-axe
 Reginaldo Rossi - Garçom | sertanejo-pagode-axe
-Jorge & Mateus - Amo Noite e Dia | sertanejo-pagode-axe
-Henrique & Juliano - Recaídas | sertanejo-pagode-axe
-Gusttavo Lima - Bom Demais | sertanejo-pagode-axe
-Gusttavo Lima - Pode Chorar | sertanejo-pagode-axe
-Luan Santana - Química do Amor | sertanejo-pagode-axe
-Marília Mendonça - Eu Sei de Cor | sertanejo-pagode-axe
-Marília Mendonça - Bebi Liguei | sertanejo-pagode-axe
-Zé Neto & Cristiano - Esquema Preferido | sertanejo-pagode-axe
-Michel Teló - Fugidinha | sertanejo-pagode-axe
-César Menotti & Fabiano - Leilão | sertanejo-pagode-axe
-Lauana Prado - Coração Cachorro | sertanejo-pagode-axe
-Israel & Rodolffo - Bombonzinho | sertanejo-pagode-axe
-Tarcísio do Acordeon - Quarto Escuro | sertanejo-pagode-axe
 Os Barões da Pisadinha - Recairei | sertanejo-pagode-axe
-Dilsinho - Péssimo Negócio | sertanejo-pagode-axe
 Péricles - Melhor Eu Ir | sertanejo-pagode-axe
 Sorriso Maroto - Assim Você Mata | sertanejo-pagode-axe
-Léo Santana - Zona de Perigo | sertanejo-pagode-axe
 Claudia Leitte - Largadinho | sertanejo-pagode-axe
-Ivete Sangalo - Acelera Aê | sertanejo-pagode-axe
-Anitta - Downtown | funk-pop-br
-Anitta - Paradinha | funk-pop-br
 Anitta - Me Gusta | funk-pop-br
-Pedro Sampaio - Dançarina | funk-pop-br
-MC Kevin o Chris - Tá Tranquilo Tá Favorável | funk-pop-br
 Ludmilla - Verdinha | funk-pop-br
 Ludmilla - Hoje | funk-pop-br
 Luísa Sonza - Braba | funk-pop-br
 Pabllo Vittar - Seu Crime | funk-pop-br
 Vitão - Flores | funk-pop-br
-Gilsons - Várias Queixas | funk-pop-br
-Jão - Idiota | funk-pop-br
-Wanessa Camargo - Podemos Ser Mais | funk-pop-br
 Rouge - Ragatanga | funk-pop-br
-Lexa - Posição | funk-pop-br
-Claudia Leitte - Beijo na Boca | funk-pop-br
-Marcelo Falcão - Hoje Eu Tô Sozinho | funk-pop-br
 The Beatles - Yesterday | pop-internacional
