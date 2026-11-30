@@ -89,9 +89,12 @@ if (flag("--videos")) {
   for (const s of catalog) {
     const cur = videos[s.id];
     if (cur?.youtubeId || cur?.tried) continue;
+    // (entradas sem youtubeId e sem tried são ignoradas aqui e repetidas)
     const track = await deezer.track(s.deezerId!);
-    const found = track ? await findVideo(s.artist, s.title, track.duration ?? 0).catch(() => ({})) : {};
-    videos[s.id] = { ...found, tried: true };
+    const found: Video = track ? await findVideo(s.artist, s.title, track.duration ?? 0).catch(() => ({})) : {};
+    // `tried` só quando a busca respondeu e nada serviu; falha de rede/limite não marca, para a próxima rodada tentar de novo.
+    videos[s.id] = "youtubeId" in found ? found : { tried: true };
+    await new Promise((r) => setTimeout(r, 1200));
     if (++n % 10 === 0) writeFileSync(videosPath, JSON.stringify(videos, null, 1) + "\n");
     process.stderr.write(`\rvídeos: ${n}   `);
   }
