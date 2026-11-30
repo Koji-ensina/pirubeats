@@ -1,0 +1,275 @@
+{
+ "data": [
+  {
+   "id": 921568,
+   "title": "Sozinho (Ao Vivo)",
+   "title_short": "Sozinho",
+   "title_version": "(Ao Vivo)",
+   "isrc": "BRPGD9800678",
+   "duration": 191,
+   "rank": 676634,
+   "artist": {
+    "id": 232,
+    "name": "Caetano Veloso"
+   },
+   "album": {
+    "id": 103763,
+    "title": "Prenda Minha"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 3369383301,
+   "title": "Sozinho",
+   "title_short": "Sozinho",
+   "title_version": "",
+   "isrc": "BR3UN2400039",
+   "duration": 189,
+   "rank": 337243,
+   "artist": {
+    "id": 232,
+    "name": "Caetano Veloso"
+   },
+   "album": {
+    "id": 757553331,
+    "title": "Caetano e Bethânia Ao Vivo"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 3063881401,
+   "title": "Domingo",
+   "title_short": "Domingo",
+   "title_version": "",
+   "isrc": "BRSME2401301",
+   "duration": 199,
+   "rank": 237459,
+   "artist": {
+    "id": 1258135,
+    "name": "Mart'nália"
+   },
+   "album": {
+    "id": 662604491,
+    "title": "Pagode da Mart'nália"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 819489312,
+   "title": "Sozinho (Live)",
+   "title_short": "Sozinho",
+   "title_version": "(Live)",
+   "isrc": "CH6541788461",
+   "duration": 206,
+   "rank": 16007,
+   "artist": {
+    "id": 240520,
+    "name": "Silvina Garre"
+   },
+   "album": {
+    "id": 120598002,
+    "title": "Retrato de Caetano Veloso"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 129910088,
+   "title": "Sozinho (Originally Performed by Caetano Veloso) [Karaoke Version]",
+   "title_short": "Sozinho (Originally Performed by Caetano Veloso) [Karaoke Version]",
+   "isrc": "USK4W0003156",
+   "duration": 161,
+   "rank": 35334,
+   "artist": {
+    "id": 321401,
+    "name": "The Karaoke Channel"
+   },
+   "album": {
+    "id": 13763212,
+    "title": "The Karaoke Channel - Karaoke Hits of 1999, Vol. 6"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 69743836,
+   "title": "Sozinho (No Estilo de Caetano Veloso) [Karaoke Version]",
+   "title_short": "Sozinho (No Estilo de Caetano Veloso) [Karaoke Version]",
+   "title_version": "",
+   "isrc": "QMFMG1305420",
+   "duration": 170,
+   "rank": 10403,
+   "artist": {
+    "id": 5050563,
+    "name": "Ameritz Karaoke Português"
+   },
+   "album": {
+    "id": 6836262,
+    "title": "Karaoke - Português, Vol. 23"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 56855741,
+   "title": "Sonhos",
+   "title_short": "Sonhos",
+   "title_version": "",
+   "isrc": "BRMCA8200173",
+   "duration": 182,
+   "rank": 506551,
+   "artist": {
+    "id": 232,
+    "name": "Caetano Veloso"
+   },
+   "album": {
+    "id": 5553121,
+    "title": "Cores, Nomes"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 877033,
+   "title": "Coração Vagabundo",
+   "title_short": "Coração Vagabundo",
+   "title_version": "",
+   "isrc": "BRPGD6700006",
+   "duration": 144,
+   "rank": 558028,
+   "artist": {
+    "id": 12038,
+    "name": "Gal Costa"
+   },
+   "album": {
+    "id": 99731,
+    "title": "Domingo"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 4669697,
+   "title": "Baby",
+   "title_short": "Baby",
+   "title_version": "",
+   "isrc": "BRPGD6800029",
+   "duration": 212,
+   "rank": 545996,
+   "artist": {
+    "id": 12038,
+    "name": "Gal Costa"
+   },
+   "album": {
+    "id": 430005,
+    "title": "Gal Costa"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 441445042,
+   "title": "Todo Homem (Ao Vivo)",
+   "title_short": "Todo Homem",
+   "title_version": "(Ao Vivo)",
+   "isrc": "BR3UN1700018",
+   "duration": 216,
+   "rank": 613775,
+   "artist": {
+    "id": 8508644,
+    "name": "Zeca Veloso"
+   },
+   "album": {
+    "id": 53560862,
+    "title": "Todo Homem (Ao Vivo)"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 78048617,
+   "title": "Céu de santo amaro",
+   "title_short": "Céu de santo amaro",
+   "title_version": "",
+   "isrc": "BRTR20300010",
+   "duration": 290,
+   "rank": 552156,
+   "artist": {
+    "id": 243744,
+    "name": "Flavio Venturini"
+   },
+   "album": {
+    "id": 7760685,
+    "title": "Porque não tínhamos bicicleta"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 70365383,
+   "title": "Sorte (feat. Caetano Veloso)",
+   "title_short": "Sorte (feat. Caetano Veloso)",
+   "title_version": "",
+   "isrc": "BRBMG8500059",
+   "duration": 250,
+   "rank": 601275,
+   "artist": {
+    "id": 12038,
+    "name": "Gal Costa"
+   },
+   "album": {
+    "id": 6904987,
+    "title": "Bem-Bom"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 3123141051,
+   "title": "Fé",
+   "title_short": "Fé",
+   "title_version": "",
+   "isrc": "BR3UN2400002",
+   "duration": 213,
+   "rank": 666487,
+   "artist": {
+    "id": 232,
+    "name": "Caetano Veloso"
+   },
+   "album": {
+    "id": 678637361,
+    "title": "Fé"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 3369383441,
+   "title": "Fé",
+   "title_short": "Fé",
+   "title_version": "",
+   "isrc": "BR3UN2400002",
+   "duration": 213,
+   "rank": 471280,
+   "artist": {
+    "id": 232,
+    "name": "Caetano Veloso"
+   },
+   "album": {
+    "id": 757553331,
+    "title": "Caetano e Bethânia Ao Vivo"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 56855641,
+   "title": "Queixa",
+   "title_short": "Queixa",
+   "title_version": "",
+   "isrc": "BRMCA8200164",
+   "duration": 260,
+   "rank": 532800,
+   "artist": {
+    "id": 232,
+    "name": "Caetano Veloso"
+   },
+   "album": {
+    "id": 5553121,
+    "title": "Cores, Nomes"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  }
+ ],
+ "total": 168,
+ "next": "https://api.deezer.com/search?q=Caetano%20Veloso%20Sozinho&limit=15&index=15"
+}

@@ -1,0 +1,432 @@
+[
+  {
+    "id": "stan-getz-the-girl-from-ipanema",
+    "artist": "Stan Getz",
+    "title": "The Girl From Ipanema",
+    "year": 1964,
+    "pack": "mpb",
+    "deezerId": 602454222,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "jorge-ben-mas-que-nada",
+    "artist": "Jorge Ben",
+    "title": "Mas Que Nada",
+    "year": 1963,
+    "pack": "mpb",
+    "deezerId": 4703131,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "caetano-veloso-o-leaozinho",
+    "artist": "Caetano Veloso",
+    "title": "O Leãozinho",
+    "year": 1977,
+    "pack": "mpb",
+    "deezerId": 58496321,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "djavan-oceano",
+    "artist": "Djavan",
+    "title": "Oceano",
+    "year": 1989,
+    "pack": "mpb",
+    "deezerId": 74617609,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "tim-maia-azul-da-cor-do-mar",
+    "artist": "Tim Maia",
+    "title": "Azul da Cor do Mar",
+    "year": 1970,
+    "pack": "mpb",
+    "deezerId": 543138072,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "legiao-urbana-tempo-perdido",
+    "artist": "Legião Urbana",
+    "title": "Tempo Perdido",
+    "year": 1986,
+    "pack": "rock-br",
+    "deezerId": 3530724,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "cazuza-exagerado",
+    "artist": "Cazuza",
+    "title": "Exagerado",
+    "year": 1985,
+    "pack": "rock-br",
+    "deezerId": 69323110,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "os-mutantes-panis-et-circenses",
+    "artist": "Os Mutantes",
+    "title": "Panis et Circenses",
+    "year": 1968,
+    "pack": "mpb",
+    "deezerId": 1560120,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "raul-seixas-maluco-beleza",
+    "artist": "Raul Seixas",
+    "title": "Maluco Beleza",
+    "year": 1977,
+    "pack": "rock-br",
+    "deezerId": 34625531,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "elis-regina-como-nossos-pais",
+    "artist": "Elis Regina",
+    "title": "Como Nossos Pais",
+    "year": 1976,
+    "pack": "mpb",
+    "deezerId": 529386091,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "marisa-monte-ainda-bem",
+    "artist": "Marisa Monte",
+    "title": "Ainda Bem",
+    "year": 2011,
+    "pack": "mpb",
+    "deezerId": 950812822,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "skank-garota-nacional",
+    "artist": "Skank",
+    "title": "Garota Nacional",
+    "year": 1996,
+    "pack": "rock-br",
+    "deezerId": 14897306,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "anitta-show-das-poderosas",
+    "artist": "Anitta",
+    "title": "Show das Poderosas",
+    "year": 2013,
+    "pack": "pop-br",
+    "deezerId": 68530321,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "michael-jackson-billie-jean",
+    "artist": "Michael Jackson",
+    "title": "Billie Jean",
+    "year": 1982,
+    "pack": "pop",
+    "deezerId": 831313,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "queen-bohemian-rhapsody",
+    "artist": "Queen",
+    "title": "Bohemian Rhapsody",
+    "year": 1975,
+    "pack": "rock",
+    "deezerId": 4091937401,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "the-beatles-hey-jude",
+    "artist": "The Beatles",
+    "title": "Hey Jude",
+    "year": 1968,
+    "pack": "rock",
+    "deezerId": 116348632,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "abba-dancing-queen",
+    "artist": "ABBA",
+    "title": "Dancing Queen",
+    "year": 1976,
+    "pack": "pop",
+    "deezerId": 884025,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "nirvana-smells-like-teen-spirit",
+    "artist": "Nirvana",
+    "title": "Smells Like Teen Spirit",
+    "year": 1991,
+    "pack": "rock",
+    "deezerId": 13693497,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "madonna-like-a-prayer",
+    "artist": "Madonna",
+    "title": "Like a Prayer",
+    "year": 1989,
+    "pack": "pop",
+    "deezerId": 664507,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "whitney-houston-i-wanna-dance-with-somebody",
+    "artist": "Whitney Houston",
+    "title": "I Wanna Dance with Somebody",
+    "year": 1987,
+    "pack": "pop",
+    "deezerId": 75981528,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "adele-rolling-in-the-deep",
+    "artist": "Adele",
+    "title": "Rolling in the Deep",
+    "year": 2010,
+    "pack": "pop",
+    "deezerId": 1174602992,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "daft-punk-get-lucky",
+    "artist": "Daft Punk",
+    "title": "Get Lucky",
+    "year": 2013,
+    "pack": "pop",
+    "deezerId": 67238735,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "pharrell-williams-happy",
+    "artist": "Pharrell Williams",
+    "title": "Happy",
+    "year": 2013,
+    "pack": "pop",
+    "deezerId": 701326562,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "luis-fonsi-despacito",
+    "artist": "Luis Fonsi",
+    "title": "Despacito",
+    "year": 2017,
+    "pack": "pop",
+    "deezerId": 623698142,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "mark-ronson-uptown-funk",
+    "artist": "Mark Ronson",
+    "title": "Uptown Funk",
+    "year": 2014,
+    "pack": "pop",
+    "deezerId": 92734438,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "bee-gees-stayin-alive",
+    "artist": "Bee Gees",
+    "title": "Stayin' Alive",
+    "year": 1977,
+    "pack": "pop",
+    "deezerId": 405255072,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "bob-marley-could-you-be-loved",
+    "artist": "Bob Marley",
+    "title": "Could You Be Loved",
+    "year": 1980,
+    "pack": "pop",
+    "deezerId": 530300631,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "gloria-gaynor-i-will-survive",
+    "artist": "Gloria Gaynor",
+    "title": "I Will Survive",
+    "year": 1978,
+    "pack": "pop",
+    "deezerId": 725636482,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "survivor-eye-of-the-tiger",
+    "artist": "Survivor",
+    "title": "Eye of the Tiger",
+    "year": 1982,
+    "pack": "rock",
+    "deezerId": 576431,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "oasis-wonderwall",
+    "artist": "Oasis",
+    "title": "Wonderwall",
+    "year": 1995,
+    "pack": "rock",
+    "deezerId": 985745702,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "britney-spears-baby-one-more-time",
+    "artist": "Britney Spears",
+    "title": "...Baby One More Time",
+    "year": 1998,
+    "pack": "pop",
+    "deezerId": 540175,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "shakira-hips-don-t-lie",
+    "artist": "Shakira",
+    "title": "Hips Don't Lie",
+    "year": 2006,
+    "pack": "pop",
+    "deezerId": 3389132901,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "amy-winehouse-rehab",
+    "artist": "Amy Winehouse",
+    "title": "Rehab",
+    "year": 2006,
+    "pack": "pop",
+    "deezerId": 2176852,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "coldplay-viva-la-vida",
+    "artist": "Coldplay",
+    "title": "Viva La Vida",
+    "year": 2008,
+    "pack": "rock",
+    "deezerId": 3157972,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "elvis-presley-jailhouse-rock",
+    "artist": "Elvis Presley",
+    "title": "Jailhouse Rock",
+    "year": 1957,
+    "pack": "rock",
+    "deezerId": 1045565,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "chuck-berry-johnny-b-goode",
+    "artist": "Chuck Berry",
+    "title": "Johnny B. Goode",
+    "year": 1958,
+    "pack": "rock",
+    "deezerId": 131271116,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "the-rolling-stones-i-can-t-get-no-satisfaction",
+    "artist": "The Rolling Stones",
+    "title": "(I Can't Get No) Satisfaction",
+    "year": 1965,
+    "pack": "rock",
+    "deezerId": 7677778,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "gilberto-gil-andar-com-fe",
+    "artist": "Gilberto Gil",
+    "title": "Andar com Fé",
+    "year": 1982,
+    "pack": "mpb",
+    "deezerId": 876104422,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "roberto-carlos-detalhes",
+    "artist": "Roberto Carlos",
+    "title": "Detalhes",
+    "year": 1971,
+    "pack": "mpb",
+    "deezerId": 72317936,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "rita-lee-lanca-perfume",
+    "artist": "Rita Lee",
+    "title": "Lança Perfume",
+    "year": 1980,
+    "pack": "rock-br",
+    "deezerId": 105596892,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "ed-sheeran-shape-of-you",
+    "artist": "Ed Sheeran",
+    "title": "Shape of You",
+    "year": 2017,
+    "pack": "pop",
+    "deezerId": 139470659,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "the-weeknd-blinding-lights",
+    "artist": "The Weeknd",
+    "title": "Blinding Lights",
+    "year": 2019,
+    "pack": "pop",
+    "deezerId": 908604612,
+    "hasPreview": true,
+    "yearSource": "manual"
+  },
+  {
+    "id": "dua-lipa-levitating",
+    "artist": "Dua Lipa",
+    "title": "Levitating",
+    "year": 2020,
+    "pack": "pop",
+    "deezerId": 1124841682,
+    "hasPreview": true,
+    "yearSource": "manual"
+  }
+]

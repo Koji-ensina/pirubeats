@@ -1,0 +1,8 @@
+{
+  "recordings": [
+    { "id": "a", "score": 100, "title": "Sozinho", "first-release-date": "1998-05-12", "artist-credit": [{ "name": "Caetano Veloso" }] },
+    { "id": "b", "score": 95, "title": "Sozinho", "first-release-date": "2011", "artist-credit": [{ "name": "Caetano Veloso" }] },
+    { "id": "c", "score": 92, "title": "Sozinho", "first-release-date": "1990", "artist-credit": [{ "name": "Banda Cover" }] },
+    { "id": "d", "score": 60, "title": "Sozinho (live)", "first-release-date": "1980", "artist-credit": [{ "name": "Caetano Veloso" }] }
+  ]
+}

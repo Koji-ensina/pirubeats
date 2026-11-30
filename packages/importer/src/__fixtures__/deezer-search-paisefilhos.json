@@ -1,0 +1,204 @@
+{
+ "data": [
+  {
+   "id": 3530216,
+   "title": "Pais E Filhos",
+   "title_short": "Pais E Filhos",
+   "title_version": "",
+   "isrc": "BREMI8900064",
+   "duration": 306,
+   "rank": 741632,
+   "artist": {
+    "id": 15810,
+    "name": "Legiao Urbana"
+   },
+   "album": {
+    "id": 334226,
+    "title": "Mais Do Mesmo"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 3529946,
+   "title": "Pais E Filhos",
+   "title_short": "Pais E Filhos",
+   "title_version": "",
+   "isrc": "BREMI8900064",
+   "duration": 306,
+   "rank": 512244,
+   "artist": {
+    "id": 15810,
+    "name": "Legiao Urbana"
+   },
+   "album": {
+    "id": 334196,
+    "title": "As Quatro Estações"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 422282302,
+   "title": "Pais e Filhos (Ao Vivo)",
+   "title_short": "Pais e Filhos",
+   "title_version": "(Ao Vivo)",
+   "isrc": "BREMI0100023",
+   "duration": 281,
+   "rank": 531694,
+   "artist": {
+    "id": 15810,
+    "name": "Legiao Urbana"
+   },
+   "album": {
+    "id": 50618902,
+    "title": "Como É Que Se Diz Eu Te Amo (Ao Vivo / Vol. 2)"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 2729473271,
+   "title": "Pais E Filhos",
+   "title_short": "Pais E Filhos",
+   "title_version": "",
+   "isrc": "BREMI8900064",
+   "duration": 306,
+   "rank": 154260,
+   "artist": {
+    "id": 15810,
+    "name": "Legiao Urbana"
+   },
+   "album": {
+    "id": 566749661,
+    "title": "VIVA - Renato Russo"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 3172414,
+   "title": "Pais E Filhos/Stand By Me (Live From Brazil/1992)",
+   "title_short": "Pais E Filhos/Stand By Me",
+   "title_version": "(Live From Brazil/1992)",
+   "isrc": "BREMI9200029",
+   "duration": 387,
+   "rank": 309855,
+   "artist": {
+    "id": 15810,
+    "name": "Legiao Urbana"
+   },
+   "album": {
+    "id": 304532,
+    "title": "Música P/Acampamentos"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 423088272,
+   "title": "Pais e Filhos (Ao Vivo)",
+   "title_short": "Pais e Filhos",
+   "title_version": "(Ao Vivo)",
+   "isrc": "BREMI0100023",
+   "duration": 281,
+   "rank": 328735,
+   "artist": {
+    "id": 15810,
+    "name": "Legiao Urbana"
+   },
+   "album": {
+    "id": 50761552,
+    "title": "Como É Que Se Diz Eu Te Amo - Show Completo (Ao Vivo / Vol. 1 & 2)"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 3529983,
+   "title": "Pais E Filhos / Stand By Me",
+   "title_short": "Pais E Filhos / Stand By Me",
+   "title_version": "",
+   "isrc": "BREMI0400197",
+   "duration": 418,
+   "rank": 190735,
+   "artist": {
+    "id": 15810,
+    "name": "Legiao Urbana"
+   },
+   "album": {
+    "id": 334199,
+    "title": "As Quatro Estações - Ao Vivo"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 89828875,
+   "title": "Pais e Filhos",
+   "title_short": "Pais e Filhos",
+   "title_version": "",
+   "isrc": "BRPSG0900031",
+   "duration": 361,
+   "rank": 66381,
+   "artist": {
+    "id": 4263512,
+    "name": "Célia Porto"
+   },
+   "album": {
+    "id": 9097447,
+    "title": "Célia Porto Canta Legião Urbana"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 99154936,
+   "title": "Pais e Filhos",
+   "title_short": "Pais e Filhos",
+   "title_version": "",
+   "isrc": "BRITK1000002",
+   "duration": 394,
+   "rank": 39685,
+   "artist": {
+    "id": 1438450,
+    "name": "Judson Mancebo"
+   },
+   "album": {
+    "id": 10148806,
+    "title": "Babies Love Legião Urbana"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 1040817032,
+   "title": "Pais e Filhos",
+   "title_short": "Pais e Filhos",
+   "title_version": "",
+   "isrc": "QZHZ52016734",
+   "duration": 249,
+   "rank": 6925,
+   "artist": {
+    "id": 102799902,
+    "name": "Banda Praça7"
+   },
+   "album": {
+    "id": 164724012,
+    "title": "Toca Capital Inicial e Legião Urbana"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 84495219,
+   "title": "Pais e Filhos (Style Legião Urbana) (Karaoke Version)",
+   "title_short": "Pais e Filhos (Style Legião Urbana)",
+   "title_version": "(Karaoke Version)",
+   "isrc": "GBYUE1409299",
+   "duration": 303,
+   "rank": 25124,
+   "artist": {
+    "id": 6520835,
+    "name": "Brazilian HitMakers"
+   },
+   "album": {
+    "id": 8514393,
+    "title": "Playback ao Estilo de Diversos Artistas (Instrumental Karaoke Tracks) Vol.19"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  }
+ ],
+ "total": 24,
+ "next": "https://api.deezer.com/search?q=Legi%C3%A3o%20Urbana%20Pais%20e%20Filhos&limit=15&index=15"
+}

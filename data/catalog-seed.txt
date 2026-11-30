@@ -1,0 +1,224 @@
+# Cronobeat — lista-semente do catálogo básico. Formato: "Artista - Música | pacote".
+# Linhas começando com # são comentários. Rebuild: npx tsx packages/importer/src/scripts/build-catalog.ts
+
+# ===== mpb-rock-nacional =====
+Djavan - Oceano | mpb-rock-nacional
+Djavan - Flor de Lis | mpb-rock-nacional
+Djavan - Sina | mpb-rock-nacional
+Legião Urbana - Pais e Filhos | mpb-rock-nacional
+Legião Urbana - Tempo Perdido | mpb-rock-nacional
+Legião Urbana - Eduardo e Mônica | mpb-rock-nacional
+Legião Urbana - Será | mpb-rock-nacional
+Legião Urbana - Faroeste Caboclo | mpb-rock-nacional
+Legião Urbana - Quase Sem Querer | mpb-rock-nacional
+Titãs - Epitáfio | mpb-rock-nacional
+Titãs - Comida | mpb-rock-nacional
+Titãs - Sonífera Ilha | mpb-rock-nacional
+Barão Vermelho - Pro Dia Nascer Feliz | mpb-rock-nacional
+Cazuza - Exagerado | mpb-rock-nacional
+Cazuza - Ideologia | mpb-rock-nacional
+Cazuza - O Tempo Não Para | mpb-rock-nacional
+Os Paralamas do Sucesso - Meu Erro | mpb-rock-nacional
+Os Paralamas do Sucesso - Lanterna dos Afogados | mpb-rock-nacional
+Skank - Garota Nacional | mpb-rock-nacional
+Jota Quest - Dias Melhores | mpb-rock-nacional
+O Rappa - Minha Alma (A Paz Que Eu Não Quero) | mpb-rock-nacional
+Pitty - Admirável Chip Novo | mpb-rock-nacional
+Raul Seixas - Metamorfose Ambulante | mpb-rock-nacional
+Rita Lee - Ovelha Negra | mpb-rock-nacional
+Rita Lee - Mania de Você | mpb-rock-nacional
+Os Mutantes - A Minha Menina | mpb-rock-nacional
+Tim Maia - Azul da Cor do Mar | mpb-rock-nacional
+Jorge Ben Jor - Mas Que Nada | mpb-rock-nacional
+Jorge Ben Jor - País Tropical | mpb-rock-nacional
+Gilberto Gil - Aquele Abraço | mpb-rock-nacional
+Gilberto Gil - Realce | mpb-rock-nacional
+Chico Buarque - Construção | mpb-rock-nacional
+Chico Buarque - Apesar de Você | mpb-rock-nacional
+Elis Regina - Como Nossos Pais | mpb-rock-nacional
+Elis Regina - Águas de Março | mpb-rock-nacional
+Milton Nascimento - Travessia | mpb-rock-nacional
+Marisa Monte - Ainda Bem | mpb-rock-nacional
+Marisa Monte - Amor I Love You | mpb-rock-nacional
+Marisa Monte - Beija Eu | mpb-rock-nacional
+Kid Abelha - Como Eu Quero | mpb-rock-nacional
+Blitz - Você Não Soube Me Amar | mpb-rock-nacional
+RPM - Olhar 43 | mpb-rock-nacional
+Lobão - Me Chama | mpb-rock-nacional
+Ritchie - Menina Veneno | mpb-rock-nacional
+Roberto Carlos - Detalhes | mpb-rock-nacional
+Roberto Carlos - Emoções | mpb-rock-nacional
+Gonzaguinha - O Que É, O Que É? | mpb-rock-nacional
+Zé Ramalho - Chão de Giz | mpb-rock-nacional
+Natiruts - Quero Ser Feliz Também | mpb-rock-nacional
+Los Hermanos - Anna Júlia | mpb-rock-nacional
+Los Hermanos - O Vencedor | mpb-rock-nacional
+Adriana Calcanhotto - Esquadros | mpb-rock-nacional
+Tribalistas - Já Sei Namorar | mpb-rock-nacional
+Tribalistas - Velha Infância | mpb-rock-nacional
+Anavitória - Trevo (Tu) | mpb-rock-nacional
+Skank - Te Ver | mpb-rock-nacional
+O Rappa - Pescador de Ilusões | mpb-rock-nacional
+
+# ===== sertanejo-pagode-axe =====
+Chitãozinho & Xororó - Evidências | sertanejo-pagode-axe
+Leandro & Leonardo - Pense em Mim | sertanejo-pagode-axe
+Zezé Di Camargo & Luciano - É o Amor | sertanejo-pagode-axe
+Michel Teló - Ai Se Eu Te Pego | sertanejo-pagode-axe
+Zeca Pagodinho - Deixa a Vida Me Levar | sertanejo-pagode-axe
+Beth Carvalho - Vou Festejar | sertanejo-pagode-axe
+Daniela Mercury - O Canto da Cidade | sertanejo-pagode-axe
+Daniela Mercury - Rapunzel | sertanejo-pagode-axe
+Luiz Caldas - Fricote | sertanejo-pagode-axe
+Ana Castela - Pipoco | sertanejo-pagode-axe
+
+# ===== funk-pop-br =====
+Anitta - Show das Poderosas | funk-pop-br
+Anitta - Bang | funk-pop-br
+Anitta - Envolver | funk-pop-br
+Anitta - Girl From Rio | funk-pop-br
+MC Fioti - Bum Bum Tam Tam | funk-pop-br
+Valesca Popozuda - Beijinho no Ombro | funk-pop-br
+Racionais MC's - Diário de um Detento | funk-pop-br
+Racionais MC's - Homem na Estrada | funk-pop-br
+Planet Hemp - Mantenha o Respeito | funk-pop-br
+Kelly Key - Baba | funk-pop-br
+Mamonas Assassinas - Pelados em Santos | funk-pop-br
+Mamonas Assassinas - Vira-Vira | funk-pop-br
+Raimundos - Mulher de Fases | funk-pop-br
+Luísa Sonza - Penhasco | funk-pop-br
+Tiago Iorc - Amei Te Ver | funk-pop-br
+Melim - Ouvi Dizer | funk-pop-br
+Pitty - Me Adora | funk-pop-br
+
+# ===== pop-internacional =====
+The Beatles - Hey Jude | pop-internacional
+The Beatles - Yesterday | pop-internacional
+Elvis Presley - Can't Help Falling in Love | pop-internacional
+The Rolling Stones - (I Can't Get No) Satisfaction | pop-internacional
+Queen - Bohemian Rhapsody | pop-internacional
+Queen - Don't Stop Me Now | pop-internacional
+Queen - We Will Rock You | pop-internacional
+Led Zeppelin - Stairway to Heaven | pop-internacional
+Pink Floyd - Another Brick in the Wall, Pt. 2 | pop-internacional
+Pink Floyd - Wish You Were Here | pop-internacional
+Eagles - Hotel California | pop-internacional
+ABBA - Dancing Queen | pop-internacional
+Bee Gees - Stayin' Alive | pop-internacional
+Donna Summer - I Feel Love | pop-internacional
+Michael Jackson - Billie Jean | pop-internacional
+Michael Jackson - Thriller | pop-internacional
+Michael Jackson - Beat It | pop-internacional
+Madonna - Like a Virgin | pop-internacional
+Madonna - Vogue | pop-internacional
+Prince - Purple Rain | pop-internacional
+Whitney Houston - I Wanna Dance with Somebody (Who Loves Me) | pop-internacional
+Whitney Houston - I Will Always Love You | pop-internacional
+Tears for Fears - Everybody Wants to Rule the World | pop-internacional
+Cyndi Lauper - Girls Just Want to Have Fun | pop-internacional
+Journey - Don't Stop Believin' | pop-internacional
+Guns N' Roses - Sweet Child o' Mine | pop-internacional
+Bon Jovi - Livin' on a Prayer | pop-internacional
+Nirvana - Smells Like Teen Spirit | pop-internacional
+Oasis - Wonderwall | pop-internacional
+Red Hot Chili Peppers - Californication | pop-internacional
+Backstreet Boys - I Want It That Way | pop-internacional
+Britney Spears - ...Baby One More Time | pop-internacional
+Spice Girls - Wannabe | pop-internacional
+Céline Dion - My Heart Will Go On | pop-internacional
+Shakira - Hips Don't Lie | pop-internacional
+Shakira - Whenever, Wherever | pop-internacional
+Eminem - Lose Yourself | pop-internacional
+Coldplay - Viva la Vida | pop-internacional
+Coldplay - Yellow | pop-internacional
+Linkin Park - In the End | pop-internacional
+Green Day - Boulevard of Broken Dreams | pop-internacional
+The Killers - Mr. Brightside | pop-internacional
+Rihanna - Umbrella | pop-internacional
+Beyoncé - Crazy in Love | pop-internacional
+Lady Gaga - Bad Romance | pop-internacional
+Katy Perry - Firework | pop-internacional
+Adele - Rolling in the Deep | pop-internacional
+Mark Ronson - Uptown Funk | pop-internacional
+Ed Sheeran - Shape of You | pop-internacional
+Dua Lipa - Levitating | pop-internacional
+The Weeknd - Blinding Lights | pop-internacional
+Billie Eilish - bad guy | pop-internacional
+Harry Styles - As It Was | pop-internacional
+Olivia Rodrigo - drivers license | pop-internacional
+Taylor Swift - Shake It Off | pop-internacional
+Miley Cyrus - Flowers | pop-internacional
+Sabrina Carpenter - Espresso | pop-internacional
+Lady Gaga - Die With A Smile | pop-internacional
+ROSÉ - APT. | pop-internacional
+Chappell Roan - Good Luck, Babe! | pop-internacional
+Gotye - Somebody That I Used To Know | pop-internacional
+Pharrell Williams - Happy | pop-internacional
+Daft Punk - Get Lucky | pop-internacional
+Justin Bieber - Sorry | pop-internacional
+Imagine Dragons - Believer | pop-internacional
+Luis Fonsi - Despacito | pop-internacional
+PSY - Gangnam Style | pop-internacional
+Los del Río - Macarena | pop-internacional
+Ricky Martin - Livin' la Vida Loca | pop-internacional
+Kylie Minogue - Can't Get You out of My Head | pop-internacional
+Destiny's Child - Survivor | pop-internacional
+Jackson 5 - I Want You Back | pop-internacional
+Stevie Wonder - Superstition | pop-internacional
+Marvin Gaye - What's Going On | pop-internacional
+Bob Marley & The Wailers - Three Little Birds | pop-internacional
+Bob Marley & The Wailers - No Woman, No Cry | pop-internacional
+John Lennon - Imagine | pop-internacional
+David Bowie - Heroes | pop-internacional
+Fleetwood Mac - Dreams | pop-internacional
+Simon & Garfunkel - The Sound of Silence | pop-internacional
+The Beach Boys - Good Vibrations | pop-internacional
+Ben E. King - Stand By Me | pop-internacional
+The Police - Every Breath You Take | pop-internacional
+Phil Collins - In the Air Tonight | pop-internacional
+Dire Straits - Sultans of Swing | pop-internacional
+Rod Stewart - Da Ya Think I'm Sexy? | pop-internacional
+Survivor - Eye of the Tiger | pop-internacional
+Toto - Africa | pop-internacional
+Europe - The Final Countdown | pop-internacional
+Roxette - It Must Have Been Love | pop-internacional
+Wham! - Last Christmas | pop-internacional
+Mariah Carey - All I Want for Christmas Is You | pop-internacional
+Blur - Song 2 | pop-internacional
+Radiohead - Creep | pop-internacional
+Alanis Morissette - You Oughta Know | pop-internacional
+Bruno Mars - Just the Way You Are | pop-internacional
+Avril Lavigne - Complicated | pop-internacional
+Sia - Chandelier | pop-internacional
+Lorde - Royals | pop-internacional
+Lewis Capaldi - Someone You Loved | pop-internacional
+Tones and I - Dance Monkey | pop-internacional
+Benson Boone - Beautiful Things | pop-internacional
+Charli XCX - Apple | pop-internacional
+Nelly Furtado - Maneater | pop-internacional
+Black Eyed Peas - I Gotta Feeling | pop-internacional
+Rick Astley - Never Gonna Give You Up | pop-internacional
+Frank Sinatra - My Way | pop-internacional
+The Cure - Boys Don't Cry | pop-internacional
+Depeche Mode - Enjoy the Silence | pop-internacional
+U2 - With or Without You | pop-internacional
+Anitta - Vai Malandra | funk-pop-br
+
+# ===== segunda leva (reforço de sertanejo/pagode/axé e funk/pop BR) =====
+Lenine - Paciência | mpb-rock-nacional
+Alcione - Não Deixe o Samba Morrer | sertanejo-pagode-axe
+Clara Nunes - Conto de Areia | sertanejo-pagode-axe
+Paulinho da Viola - Dança da Solidão | sertanejo-pagode-axe
+Reginaldo Rossi - Garçom | sertanejo-pagode-axe
+Os Barões da Pisadinha - Recairei | sertanejo-pagode-axe
+Péricles - Melhor Eu Ir | sertanejo-pagode-axe
+Sorriso Maroto - Assim Você Mata | sertanejo-pagode-axe
+Claudia Leitte - Largadinho | sertanejo-pagode-axe
+Anitta - Me Gusta | funk-pop-br
+Ludmilla - Verdinha | funk-pop-br
+Ludmilla - Hoje | funk-pop-br
+Luísa Sonza - Braba | funk-pop-br
+Pabllo Vittar - Seu Crime | funk-pop-br
+Vitão - Flores | funk-pop-br
+Rouge - Ragatanga | funk-pop-br
+The Beatles - Yesterday | pop-internacional

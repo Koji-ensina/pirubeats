@@ -1,0 +1,275 @@
+{
+ "data": [
+  {
+   "id": 74617609,
+   "title": "Oceano",
+   "title_short": "Oceano",
+   "title_version": "",
+   "isrc": "BRSME8900064",
+   "duration": 296,
+   "rank": 709709,
+   "artist": {
+    "id": 14687,
+    "name": "Djavan"
+   },
+   "album": {
+    "id": 7371939,
+    "title": "Djavan"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 74636761,
+   "title": "Oceano",
+   "title_short": "Oceano",
+   "title_version": "",
+   "isrc": "BRSME9900356",
+   "duration": 217,
+   "rank": 618325,
+   "artist": {
+    "id": 14687,
+    "name": "Djavan"
+   },
+   "album": {
+    "id": 7374196,
+    "title": "Djavan Ao Vivo"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 975233812,
+   "title": "Oceano",
+   "title_short": "Oceano",
+   "title_version": "",
+   "isrc": "BRSME8900064",
+   "duration": 296,
+   "rank": 175818,
+   "artist": {
+    "id": 14687,
+    "name": "Djavan"
+   },
+   "album": {
+    "id": 151535012,
+    "title": "Djavan As Melhores"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 975199792,
+   "title": "Oceano",
+   "title_short": "Oceano",
+   "title_version": "",
+   "isrc": "BRSME8900064",
+   "duration": 296,
+   "rank": 192555,
+   "artist": {
+    "id": 14687,
+    "name": "Djavan"
+   },
+   "album": {
+    "id": 151531992,
+    "title": "Melhores Djavan"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 975202912,
+   "title": "Oceano",
+   "title_short": "Oceano",
+   "title_version": "",
+   "isrc": "BRSME8900064",
+   "duration": 296,
+   "rank": 78932,
+   "artist": {
+    "id": 14687,
+    "name": "Djavan"
+   },
+   "album": {
+    "id": 151532202,
+    "title": "Djavan Top Hits"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 1463309732,
+   "title": "Oceano (Ao Vivo)",
+   "title_short": "Oceano",
+   "title_version": "(Ao Vivo)",
+   "isrc": "BRLRO1400031",
+   "duration": 361,
+   "rank": 368068,
+   "artist": {
+    "id": 14687,
+    "name": "Djavan"
+   },
+   "album": {
+    "id": 251541542,
+    "title": "Rua Dos Amores (Ao Vivo)"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 92772808,
+   "title": "Oceano",
+   "title_short": "Oceano",
+   "title_version": "",
+   "isrc": "BRSME9900356",
+   "duration": 217,
+   "rank": 303050,
+   "artist": {
+    "id": 14687,
+    "name": "Djavan"
+   },
+   "album": {
+    "id": 9416446,
+    "title": "Djavan Ao Vivo Vol. 1"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 2727698871,
+   "title": "Oceano",
+   "title_short": "Oceano",
+   "title_version": "",
+   "isrc": "BRLRO2400013",
+   "duration": 322,
+   "rank": 264535,
+   "artist": {
+    "id": 14687,
+    "name": "Djavan"
+   },
+   "album": {
+    "id": 566258701,
+    "title": "D Ao Vivo Maceió"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 1667991872,
+   "title": "Oceano (Ao Vivo no Montreux Jazz Festival 1997)",
+   "title_short": "Oceano",
+   "title_version": "(Ao Vivo no Montreux Jazz Festival 1997)",
+   "isrc": "BRSME2102549",
+   "duration": 236,
+   "rank": 154367,
+   "artist": {
+    "id": 14687,
+    "name": "Djavan"
+   },
+   "album": {
+    "id": 298711242,
+    "title": "Ao Vivo no Montreux Jazz Festival 1997"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 15190153,
+   "title": "Oceano (Album Version)",
+   "title_short": "Oceano",
+   "title_version": "(Album Version)",
+   "isrc": "USSM19916781",
+   "duration": 294,
+   "rank": 140090,
+   "artist": {
+    "id": 14687,
+    "name": "Djavan"
+   },
+   "album": {
+    "id": 1400001,
+    "title": "Puzzle Of Hearts"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 2225847477,
+   "title": "Oceano",
+   "title_short": "Oceano",
+   "title_version": "",
+   "isrc": "BRMVP0304077",
+   "duration": 244,
+   "rank": 19309,
+   "artist": {
+    "id": 96699,
+    "name": "Brazilian Tropical Orchestra"
+   },
+   "album": {
+    "id": 426515087,
+    "title": "Plays Caetano, Gil E Djavan"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 3370897401,
+   "title": "Oceano",
+   "title_short": "Oceano",
+   "title_version": "",
+   "isrc": "BRCID9500218",
+   "duration": 307,
+   "rank": 1799,
+   "artist": {
+    "id": 481832,
+    "name": "Luiz Avellar"
+   },
+   "album": {
+    "id": 758007171,
+    "title": "Talento Brasileiro 1 (Homenagem a Djavan)"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 128238571,
+   "title": "Oceano (Originally Performed by Djavan) [Karaoke Version]",
+   "title_short": "Oceano (Originally Performed by Djavan) [Karaoke Version]",
+   "isrc": "USK4W0003099",
+   "duration": 273,
+   "rank": 15949,
+   "artist": {
+    "id": 321401,
+    "name": "The Karaoke Channel"
+   },
+   "album": {
+    "id": 13541921,
+    "title": "The Karaoke Channel - Karaoke Hits of 1989, Vol. 1"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 6497953,
+   "title": "Oceano",
+   "title_short": "Oceano",
+   "title_version": "",
+   "isrc": "BRCID9500218",
+   "duration": 310,
+   "rank": 7795,
+   "artist": {
+    "id": 481832,
+    "name": "Luiz Avellar"
+   },
+   "album": {
+    "id": 598778,
+    "title": "Talento Brasileiro 1 (Homenagem a Djavan)"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  },
+  {
+   "id": 3091696361,
+   "title": "Oceano - Releitura Djavan",
+   "title_short": "Oceano - Releitura Djavan",
+   "title_version": "",
+   "isrc": "QZN882405115",
+   "duration": 184,
+   "rank": 29801,
+   "artist": {
+    "id": 246651322,
+    "name": "Lauren Mor"
+   },
+   "album": {
+    "id": 670058051,
+    "title": "Oceano - Releitura Djavan"
+   },
+   "preview": "https://cdn.example/preview.mp3"
+  }
+ ],
+ "total": 33,
+ "next": "https://api.deezer.com/search?q=Djavan%20Oceano&limit=15&index=15"
+}

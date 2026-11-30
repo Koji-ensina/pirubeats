@@ -1,0 +1,17 @@
+{
+  "name": "@cronobeat/importer",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@cronobeat/shared": "*",
+    "@cronobeat/text": "*"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "build-catalog": "tsx src/scripts/build-catalog.ts"
+  }
+}

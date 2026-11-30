@@ -1,0 +1,27 @@
+{
+  "name": "@cronobeat/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/app.ts"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@colyseus/core": "^0.18.30",
+    "@colyseus/ws-transport": "^0.18.5",
+    "@cronobeat/engine": "*",
+    "@cronobeat/shared": "*",
+    "express": "^5.1.0",
+    "tsx": "^4.19.0",
+    "@cronobeat/importer": "*"
+  },
+  "devDependencies": {
+    "@colyseus/sdk": "~0.18.10",
+    "@types/express": "^5.0.6"
+  }
+}

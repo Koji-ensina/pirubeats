@@ -1,0 +1,20 @@
+# Servidor de salas do Cronobeat no Render (plano gratuito).
+# Render → New → Blueprint → escolha este repositório. Ver docs/DEPLOY.md.
+services:
+  - type: web
+    name: cronobeat-server
+    runtime: node
+    plan: free
+    # Virginia (EUA) é a região do Render mais perto do Brasil.
+    region: virginia
+    buildCommand: npm ci
+    startCommand: npm run start -w @cronobeat/server
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Origens liberadas nas rotas HTTP (/decks...). Depois de publicar o site,
+      # troque por https://SEU-SITE.vercel.app se quiser restringir.
+      - key: CORS_ORIGIN
+        value: "*"
