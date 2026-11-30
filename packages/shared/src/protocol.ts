@@ -2,14 +2,14 @@
  * Mensagens trocadas entre navegador e servidor de salas (Colyseus).
  * Nome da sala no Colyseus: ROOM_NAME. O estado público sincronizado tem o formato PublicRoomState.
  */
-import type { AudioSource, PublicRoomState, RoomConfig } from "./types.js";
+import type { AudioSource, PublicRoomState, RoomConfig } from "./types";
 
 export const ROOM_NAME = "cronobeat";
 export const DEFAULT_SERVER_PORT = 2567;
 /** Servidor: pacote "colyseus"; site: pacote "@colyseus/sdk". Mesma versão menor nos dois. */
 export const COLYSEUS_VERSION = "0.18";
 
-/** Opções ao criar/entrar na sala (client.create / client.joinById). */
+/** Opções ao criar/entrar na sala (client.create / client.joinById). O roomId do Colyseus é o próprio código de 4 letras da sala. */
 export interface JoinOptions {
   nickname: string;
   avatar: string;
@@ -61,6 +61,8 @@ export interface DjPlayCommand {
   /** source = youtube */
   youtubeId?: string;
   startSeconds?: number;
+  /** source = youtube: vídeo alternativo para tentar se o principal não puder ser embutido. */
+  youtubeAltId?: string;
   /** source = deezer: URL fresca da prévia de 30 s (buscada pelo servidor na hora). */
   previewUrl?: string;
   /** Mostrado no painel do DJ só quando source = youtube (nas rodadas dos outros). */
@@ -82,7 +84,7 @@ export interface ServerMessages {
   djStop: { round: number };
   /** Para quem enviou uma mensagem inválida. */
   error: { code: ErrorCode; message: string };
-  /** Para quem palpitou: resultado imediato do palpite (sem revelar a resposta). */
+  /** Para quem palpitou: accepted = acertou artista E título (a ficha só entra na revelação). */
   guessAck: { accepted: boolean };
   /** Para o próprio jogador ao entrar: token para reconectar. */
   welcome: { playerId: string; reconnectToken: string };

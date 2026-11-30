@@ -67,7 +67,7 @@ function loadYouTubeApi(): Promise<YTNamespace> {
 }
 
 type Status = "idle" | "loading" | "playing" | "paused" | "blocked" | "broken";
-type PlayCmd = DjPlayCommand & { youtubeAltId?: string };
+type PlayCmd = DjPlayCommand;
 
 /**
  * Painel do DJ: toca a música da rodada neste celular.

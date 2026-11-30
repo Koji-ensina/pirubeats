@@ -63,3 +63,13 @@ describe("matchesAnswer: threshold", () => {
     expect(matchesAnswer("legiao urbna", "Legião Urbana", { threshold: 0.99 })).toBe(false);
   });
 });
+
+describe("matchesAnswer: kind", () => {
+  it("regra de dupla vale para artista, não para título", () => {
+    expect(matchesAnswer("xororo", "Chitãozinho e Xororó", { kind: "artist" })).toBe(true);
+    expect(matchesAnswer("Pais", "Pais e Filhos", { kind: "title" })).toBe(false);
+    expect(matchesAnswer("pais e filhos", "Pais e Filhos", { kind: "title" })).toBe(true);
+    // Artigo inicial continua valendo para título.
+    expect(matchesAnswer("leaozinho", "O Leãozinho", { kind: "title" })).toBe(true);
+  });
+});

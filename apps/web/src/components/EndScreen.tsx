@@ -20,7 +20,7 @@ export function EndScreen({ state, meId }: { state: PublicRoomState; meId: strin
         <motion.div initial={reduced ? false : { scale: 0, rotate: -180 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 120, damping: 12 }} className="winner-disc">
           {winner ? <Avatar avatar={winner.avatar} name={winner.nickname} size={92} /> : <span>🏆</span>}
         </motion.div>
-        <p className="eyebrow">Fim de jogo</p>
+        <p className="eyebrow">{state.endReason === "deckExhausted" ? "Acabaram as músicas" : "Fim de jogo"}</p>
         <h1 className="h1 winner-name">{winner ? `${winner.id === meId ? "Você venceu" : `${winner.nickname} venceu`}! 🏆` : "Fim da partida"}</h1>
         {winner && (
           <p className="muted">

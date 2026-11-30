@@ -26,14 +26,14 @@ export function stripLeadingArticle(n: string): string {
  * 3. para alvos com mais de uma palavra, e palpite com pelo menos 4 caracteres:
  *    - o palpite é o alvo sem artigo inicial ("A Banda" -> "banda");
  *    - o alvo é uma dupla ("X e Y", "X x Y", "X and Y") e o palpite é uma das partes
- *      ("xororo") ou as partes juntas com espaço ("chitaozinho xororo").
+ *      ("xororo") ou as partes juntas com espaço ("chitaozinho xororo"). Só quando kind != "title".
  *
  * Palpite vazio ou só com espaços é sempre falso.
  */
 export function matchesAnswer(
   guess: string,
   target: string,
-  opts: { threshold?: number } = {},
+  opts: { threshold?: number; kind?: "artist" | "title" } = {},
 ): boolean {
   const threshold = opts.threshold ?? 0.8;
   if (guess.trim() === "") return false;
@@ -47,6 +47,8 @@ export function matchesAnswer(
   if (t.includes(" ") && Array.from(g).length >= MIN_CHARS_FOR_PARTIAL) {
     if (g === stripLeadingArticle(t)) return true;
 
+    // Duplas só fazem sentido para artista: "Pais" não pode valer por "Pais e Filhos".
+    if (opts.kind === "title") return false;
     const parts = t.split(DUO_SEPARATOR).filter((p) => p.length > 0);
     if (parts.length > 1) {
       if (parts.includes(g)) return true;

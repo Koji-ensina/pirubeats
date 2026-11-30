@@ -53,7 +53,11 @@ export function RoundScreen({ state, meId }: { state: PublicRoomState; meId: str
   const djBlocked = iAmDj && state.audioSource === "youtube";
 
   const [picked, setPicked] = useState<number | null>(null);
-  const [sent, setSent] = useState(false);
+  const [sentLocal, setSent] = useState(false);
+  // Nos modos simultâneos o servidor diz quem já respondeu (vale também depois de recarregar a página).
+  const answered = state.answered ?? [];
+  const sent = sentLocal || (meId !== null && answered.includes(meId));
+  const waitingCount = `${answered.length} de ${players.filter((p) => p.connected).length}`;
   const [sentAt, setSentAt] = useState(0);
   const [artist, setArtist] = useState("");
   const [title, setTitle] = useState("");
@@ -74,6 +78,7 @@ export function RoundScreen({ state, meId }: { state: PublicRoomState; meId: str
   useEffect(() => {
     if (sent && snapshot.lastError && snapshot.lastError.at > sentAt) setSent(false);
   }, [snapshot.lastError, sent, sentAt]);
+
   useEffect(() => {
     const off = conn?.on("guessAck", () => setGuessSent(true));
     return () => off?.();
@@ -117,8 +122,9 @@ export function RoundScreen({ state, meId }: { state: PublicRoomState; meId: str
   };
 
   const status = useMemo(() => {
-    if (mode === "beforeAfter") return sent ? "Resposta enviada! Esperando os outros…" : "A música é antes ou depois deste ano?";
-    if (mode === "together") return sent ? "Posição enviada! Esperando os outros…" : "Todos juntos: coloque a música na sua linha do tempo.";
+    if (state.paused) return "O DJ caiu. A rodada continua quando ele voltar.";
+    if (mode === "beforeAfter") return sent ? `Resposta enviada! Já responderam ${waitingCount}.` : "A música é antes ou depois deste ano?";
+    if (mode === "together") return sent ? `Posição enviada! Já responderam ${waitingCount}.` : "Todos juntos: coloque a música na sua linha do tempo.";
     if (phase === "challenge") {
       if (iAmActive) return "Você escolheu. Os outros podem desafiar…";
       if (canChallenge) return `${active?.nickname ?? "Alguém"} apostou neste espaço. Acha que errou? Escolha outro.`;
@@ -127,7 +133,7 @@ export function RoundScreen({ state, meId }: { state: PublicRoomState; meId: str
     }
     if (iAmActive) return sent ? "Posição enviada!" : "Sua vez! Onde essa música entra?";
     return `Vez de ${active?.nickname ?? "?"}`;
-  }, [mode, phase, sent, iAmActive, active, canChallenge, iChallenged]);
+  }, [mode, phase, sent, iAmActive, active, canChallenge, iChallenged, state.paused, waitingCount]);
 
   const pendingBadge = active ? (
     <>
@@ -172,6 +178,11 @@ export function RoundScreen({ state, meId }: { state: PublicRoomState; meId: str
           <MysteryCard draggable={interactive} hidden={dragging} />
         )}
 
+        {state.paused && (
+          <p className="muted small center" role="alert">
+            ⏸️ Cronômetro parado: o som sai do celular do DJ.
+          </p>
+        )}
         {showHost && <p className="muted small center">🎧 O DJ está tocando a música no celular dele.</p>}
 
         {mode !== "beforeAfter" && (

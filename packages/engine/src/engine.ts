@@ -12,7 +12,8 @@ import {
   type RoundResult,
   type Song,
 } from "@cronobeat/shared";
-import { simpleMatchesAnswer, type MatchesAnswer } from "./answer.js";
+import { matchesAnswer as textMatchesAnswer } from "@cronobeat/text";
+import type { MatchesAnswer } from "./answer.js";
 import { nextRandom, shuffleInPlace } from "./rng.js";
 import type {
   EngineAction,
@@ -134,7 +135,8 @@ export interface Engine {
 }
 
 export function createEngine(options: EngineOptions = {}): Engine {
-  const matchesAnswer = options.matchesAnswer ?? simpleMatchesAnswer;
+  const matchesAnswer: MatchesAnswer =
+    options.matchesAnswer ?? ((guess, target, kind) => textMatchesAnswer(guess, target, { kind }));
   const djHandoverMs = options.djHandoverMs ?? RECONNECT_GRACE_MS;
   const lobbyDropMs = options.lobbyDropMs ?? RECONNECT_GRACE_MS;
 
@@ -228,6 +230,7 @@ export function createEngine(options: EngineOptions = {}): Engine {
     const command: DjPlayCommand = { round: round.number, source: round.source };
     if (round.source === "youtube") {
       command.youtubeId = round.song.youtubeId;
+      if (round.song.youtubeAltId) command.youtubeAltId = round.song.youtubeAltId;
       if (round.song.startSeconds !== undefined) command.startSeconds = round.song.startSeconds;
       if (withTitle) command.nowPlaying = { artist: round.song.artist, title: round.song.title };
     }
@@ -721,8 +724,8 @@ export function createEngine(options: EngineOptions = {}): Engine {
       const correct =
         artist.trim().length > 0 &&
         title.trim().length > 0 &&
-        matchesAnswer(artist, round.song.artist) &&
-        matchesAnswer(title, round.song.title);
+        matchesAnswer(artist, round.song.artist, "artist") &&
+        matchesAnswer(title, round.song.title, "title");
       round.guesses.push({ playerId: p.id, correct });
       c.fx.push({ type: "guessAck", to: p.id, accepted: correct });
     },
@@ -974,6 +977,8 @@ export function createEngine(options: EngineOptions = {}): Engine {
         if (round.activePlayerId) pub.activePlayerId = round.activePlayerId;
         pub.audioSource = round.source;
         if (round.referenceYear !== undefined) pub.referenceYear = round.referenceYear;
+        if (round.mode === "together") pub.answered = round.placements.map((e) => e.playerId);
+        if (round.mode === "beforeAfter") pub.answered = round.answers.map((e) => e.playerId);
         if ((s.phase === "challenge" || s.phase === "reveal") && round.pendingSlot !== undefined) {
           pub.pendingSlot = round.pendingSlot;
         }
@@ -985,7 +990,9 @@ export function createEngine(options: EngineOptions = {}): Engine {
           results: round.reveal.results.map((r) => ({ ...r })),
         };
       }
+      if (isPaused(s)) pub.paused = true;
       if (s.winnerId) pub.winnerId = s.winnerId;
+      if (s.phase === "ended" && s.endReason) pub.endReason = s.endReason;
       return pub;
     },
 

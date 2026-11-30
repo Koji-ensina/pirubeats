@@ -114,9 +114,15 @@ export interface PublicRoomState {
   /** Posição escolhida pelo jogador da vez, visível na fase challenge. */
   pendingSlot?: number;
   challenges: PublicChallenge[];
+  /** Modos together/beforeAfter: ids de quem já respondeu na rodada (sem revelar a resposta). */
+  answered?: string[];
+  /** Cronômetro parado porque o DJ caiu (o som sai do celular dele). */
+  paused?: boolean;
   /** Preenchido só na fase reveal. */
   reveal?: RevealInfo;
   winnerId?: string;
+  /** Por que a partida acabou (fase ended). */
+  endReason?: "target" | "deckExhausted";
 }
 
 export interface RoundResult {
@@ -125,7 +131,7 @@ export interface RoundResult {
   correct: boolean;
   /** Ficou com a carta (pode ser um desafiante que roubou). */
   wonCard: boolean;
-  /** Ganhou ficha por acertar artista ou título. */
+  /** Ganhou ficha por acertar artista E título. */
   earnedToken: boolean;
   /** Fichas gastas na rodada (desafio, pular). */
   spentTokens: number;
