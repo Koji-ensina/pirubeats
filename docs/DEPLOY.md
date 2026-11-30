@@ -9,11 +9,15 @@ Duas partes, as duas no plano gratuito:
 
 Leva uns 20 minutos na primeira vez. Depois, cada atualização no ramo `main` publica as duas partes sozinha.
 
+> **Publicado:** site em https://pirubeats.vercel.app e servidor em https://cronobeat-server.onrender.com.
+
 ## 0. Código no ramo `main`
 
 Render e Vercel publicam o ramo principal do repositório. O jogo está no ramo `ccr-57c92c95-r2zmxx`; faça o merge dele no `main` (pelo pull request no GitHub) antes de começar.
 
 ## 1. Servidor no Render
+
+Na tela do Blueprint, o nome pode ficar `pirubeats`, o ramo `main` e o caminho do arquivo em branco.
 
 1. Entre em [render.com](https://render.com) e crie a conta com **Sign up with GitHub**.
 2. No painel: **New +** → **Blueprint**.
@@ -27,7 +31,7 @@ Render e Vercel publicam o ramo principal do repositório. O jogo está no ramo 
 
 1. Entre em [vercel.com](https://vercel.com) e crie a conta com **Continue with GitHub**.
 2. **Add New…** → **Project** → em `pirubeats`, clique em **Import**.
-3. Em **Root Directory**, clique em **Edit** e escolha `apps/web`. O **Framework Preset** fica **Next.js**. Não mexa nos comandos de build.
+3. Em **Root Directory**, clique em **Edit** e escolha `apps/web`. O **Framework Preset** fica **Next.js**. Não mexa nos comandos de build. A opção "Include files outside of the Root Directory" não aparece nessa tela e não precisou ser alterada; se um build falhar por falta de pacotes, confira-a em **Settings → Build and Deployment → Root Directory**.
 4. Abra **Environment Variables** e adicione:
    - Nome: `NEXT_PUBLIC_SERVER_URL`
    - Valor: o endereço do passo 1 trocando `https` por `wss`, por exemplo `wss://cronobeat-server.onrender.com`

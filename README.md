@@ -29,6 +29,9 @@ npm run dev:web      # porta 3000
 
 Site na Vercel e servidor no Render, no plano gratuito: passo a passo em [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
+- Site: https://pirubeats.vercel.app
+- Servidor: https://cronobeat-server.onrender.com (conferir em `/health`)
+
 ## Testar nos celulares (mesmo Wi-Fi)
 
 No computador (Node 22+), com o computador e os celulares no mesmo Wi-Fi:
