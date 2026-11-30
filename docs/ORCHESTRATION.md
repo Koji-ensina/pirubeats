@@ -42,7 +42,15 @@ Atualizado pelo orquestrador a cada merge.
 | Frente | Status |
 | --- | --- |
 | Base do monorepo e contrato | feito |
-| Texto | em andamento |
-| Engine + servidor | em andamento |
-| Importador + catálogo | em andamento |
-| Site | em andamento |
+| Texto (Haiku) | integrado: 99 testes; regra de dupla só para artista |
+| Engine + servidor (Opus) | integrado: 61 testes + 6 de contrato; usa `@cronobeat/text` |
+| Site (Sonnet) | integrado: build ok; partida real com 3 navegadores passa (`apps/web/e2e/real.cjs`) |
+| Importador + catálogo (Sonnet) | em andamento: gerando `data/catalog.json` |
+| Rotas `/import` no servidor | pendente (orquestrador, depois do importador) |
+
+## Mudanças de contrato feitas na integração
+
+- `PublicRoomState`: `answered`, `paused`, `endReason`.
+- `DjPlayCommand.youtubeAltId`.
+- `matchesAnswer(guess, target, { kind })`: a regra de dupla ("xororo" vale por "Chitãozinho e Xororó") só vale para artista.
+- `packages/shared` sem `.js` nos imports.

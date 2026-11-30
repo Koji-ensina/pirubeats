@@ -66,6 +66,8 @@ function loadYouTubeApi(): Promise<YTNamespace> {
   return ytLoading;
 }
 
+const MAX_AUTO_SKIPS = 2;
+
 type Status = "idle" | "loading" | "playing" | "paused" | "blocked" | "broken";
 type PlayCmd = DjPlayCommand;
 
@@ -85,6 +87,8 @@ export function DjPanel({ active }: { active: boolean }) {
   const player = useRef<YTPlayer | null>(null);
   const altTried = useRef<PlayCmd | null>(null);
   const brokenSent = useRef<PlayCmd | null>(null);
+  /** Pulos automáticos por rodada: se a internet do DJ cair, não queimamos o baralho inteiro. */
+  const autoSkips = useRef<{ round: number; count: number }>({ round: -1, count: 0 });
   const cmdRef = useRef<PlayCmd | null>(null);
   useEffect(() => {
     cmdRef.current = cmd;
@@ -105,6 +109,12 @@ export function DjPanel({ active }: { active: boolean }) {
       report("error");
       if (brokenSent.current === c) return;
       brokenSent.current = c;
+      if (autoSkips.current.round !== c.round) autoSkips.current = { round: c.round, count: 0 };
+      if (autoSkips.current.count >= MAX_AUTO_SKIPS) {
+        setNote("Várias músicas seguidas não tocaram. Confira a internet e toque em “Música quebrada” para tentar outra.");
+        return;
+      }
+      autoSkips.current.count += 1;
       setNote("Essa música não tocou. Sorteando outra…");
       setTimeout(() => conn?.send("skipBroken", { reason }), 1200);
     },

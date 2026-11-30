@@ -10,3 +10,4 @@ coverage/
 *.tsbuildinfo
 data/decks/
 data/year-reports.jsonl
+apps/web/screenshots/real/
