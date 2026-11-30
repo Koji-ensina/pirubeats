@@ -67,7 +67,7 @@ export async function getJson<T>(url: string, opts: GetJsonOptions): Promise<T |
     try {
       const res = await (opts.limiter ? opts.limiter.schedule(doFetch) : doFetch());
       if (res.status === 404) return null;
-      if (res.status === 429 || res.status === 503) {
+      if (res.status === 429 || res.status === 503 || (res.status === 403 && attempt < retries)) {
         const ra = Number(res.headers.get("retry-after"));
         const delay = Number.isFinite(ra) && ra > 0 ? ra * 1000 : 2000 * 2 ** attempt;
         opts.limiter?.backoff(delay);

@@ -17,7 +17,7 @@ export class DeezerClient {
     private readonly fetchFn: FetchLike = fetch,
     opts: { minIntervalMs?: number; wait?: (ms: number) => Promise<void> } = {},
   ) {
-    this.limiter = new RateLimiter(opts.minIntervalMs ?? 110, Date.now, opts.wait ?? sleep);
+    this.limiter = new RateLimiter(opts.minIntervalMs ?? 300, Date.now, opts.wait ?? sleep);
     this.wait = opts.wait ?? sleep;
   }
   private readonly wait: (ms: number) => Promise<void>;

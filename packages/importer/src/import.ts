@@ -117,8 +117,8 @@ export async function importPlaylist(input: string, opts: ImportOptions = {}): P
           songs.push(overrides.apply({ ...song, id }));
         }
       }
-    } catch {
-      unmatched.push(`${q.raw} (erro de rede)`);
+    } catch (e) {
+      unmatched.push(`${q.raw} (erro: ${e instanceof Error ? e.message : String(e)})`);
     }
     done++;
   }
