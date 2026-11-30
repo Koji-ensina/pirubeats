@@ -1,27 +1,42 @@
 {
  "djavan-oceano": {
   "youtubeId": "P-lxOj0XpEE",
-  "youtubeAltId": "MWh78SM5G7k",
-  "tried": true
+  "youtubeAltId": "MWh78SM5G7k"
  },
  "djavan-flor-de-lis": {
   "youtubeId": "k55L6LGS_Ns",
-  "youtubeAltId": "ivA6ncCdIgM",
-  "tried": true
+  "youtubeAltId": "ivA6ncCdIgM"
  },
  "djavan-sina": {
   "youtubeId": "5siQ-ml5lqY",
-  "youtubeAltId": "l6jp5MGdPb8",
-  "tried": true
+  "youtubeAltId": "l6jp5MGdPb8"
  },
  "legiao-urbana-pais-e-filhos": {
   "youtubeId": "LqgkH79DKzQ",
-  "youtubeAltId": "bvIMBVBRpJU",
-  "tried": true
+  "youtubeAltId": "bvIMBVBRpJU"
  },
  "legiao-urbana-tempo-perdido": {
   "youtubeId": "-nUgmTsruzE",
-  "youtubeAltId": "7U3tsc6-E8w",
-  "tried": true
+  "youtubeAltId": "7U3tsc6-E8w"
+ },
+ "legiao-urbana-eduardo-e-monica": {
+  "youtubeId": "rl5H8ZwMp3w",
+  "youtubeAltId": "PkIVx6DFtck"
+ },
+ "legiao-urbana-sera": {
+  "youtubeId": "ADIwX5lTOyE",
+  "youtubeAltId": "hZg1r7BOXVA"
+ },
+ "legiao-urbana-faroeste-caboclo": {
+  "youtubeId": "VbFRHNZ2eL8",
+  "youtubeAltId": "eL6zdEwRKws"
+ },
+ "legiao-urbana-quase-sem-querer": {
+  "youtubeId": "LFsvaEB6hi4",
+  "youtubeAltId": "t4LKVHgNTzM"
+ },
+ "titas-epitafio": {
+  "youtubeId": "PoUqYo3C0Ec",
+  "youtubeAltId": "tyzS8epUX1w"
  }
 }

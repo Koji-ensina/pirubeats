@@ -29,21 +29,25 @@ function walk(node: unknown, out: YtCandidate[]): void {
   for (const x of Object.values(o)) walk(x, out);
 }
 
-export async function searchYouTube(query: string): Promise<YtCandidate[]> {
-  const res = await fetch(`https://www.youtube.com/results?hl=en&search_query=${encodeURIComponent(query)}`, {
-    headers: { "Accept-Language": "en-US,en;q=0.9", "User-Agent": "Mozilla/5.0 (compatible; Cronobeat)" },
-  });
-  if (!res.ok) return [];
-  const html = await res.text();
-  const m = html.match(/var ytInitialData\s*=\s*(\{.*?\});\s*<\/script>/s);
-  if (!m) return [];
-  const out: YtCandidate[] = [];
-  try {
-    walk(JSON.parse(m[1]!), out);
-  } catch {
-    /* página mudou */
+/** Busca na página pública; tenta de novo quando vem vazio (resposta intermitente do YouTube). */
+export async function searchYouTube(query: string, attempts = 4): Promise<YtCandidate[]> {
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const res = await fetch(`https://www.youtube.com/results?hl=en&search_query=${encodeURIComponent(query)}`, {
+        headers: { "Accept-Language": "en-US,en;q=0.9", "User-Agent": "Mozilla/5.0 (compatible; Cronobeat)" },
+      });
+      const m = res.ok ? (await res.text()).match(/var ytInitialData\s*=\s*(\{.*?\});\s*<\/script>/s) : null;
+      if (m) {
+        const out: YtCandidate[] = [];
+        walk(JSON.parse(m[1]!), out);
+        if (out.length) return out;
+      }
+    } catch {
+      /* rede/redirecionamento: tenta de novo */
+    }
+    await new Promise((r) => setTimeout(r, 2000 * (i + 1)));
   }
-  return out;
+  return [];
 }
 
 /** 200 = pode embutir; 401/403 = não; qualquer outra coisa = tratamos como não verificado. */
