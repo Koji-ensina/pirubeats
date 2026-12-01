@@ -29,7 +29,7 @@ export function LocalPlayersBar({ state }: { state: PublicRoomState }) {
       {turnLocal && (
         <div className="local-pass" role="status">
           <span>
-            📲 Passe o celular para <strong>{turnLocal.nickname}</strong>: é a vez dele!
+            📲 Passe o celular para <strong>{turnLocal.nickname}</strong>: é a vez dessa pessoa!
           </span>
           <button className="btn btn-primary" onClick={() => switchTo(turnLocal.id)}>
             Sou o {turnLocal.nickname}
@@ -52,7 +52,7 @@ export function LocalPlayersBar({ state }: { state: PublicRoomState }) {
                 <Avatar avatar={p.avatar} name={p.nickname} size={28} />
                 <span>{p.nickname}</span>
                 {p.isDj && <span className="chip chip-dj">DJ</span>}
-                {isTurn && <span aria-label="é a vez dele">🎯</span>}
+                {isTurn && <span aria-label="é a vez desta pessoa">🎯</span>}
                 {pending && <span aria-label="ainda não respondeu">⏳</span>}
                 {inRound && simultaneous && answered.includes(p.id) && <span aria-label="já respondeu">✓</span>}
               </button>
