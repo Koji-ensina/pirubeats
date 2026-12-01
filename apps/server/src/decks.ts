@@ -1,14 +1,18 @@
 import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import type { Song } from "@cronobeat/shared";
+import { DECADE_PREFIX, GENRE_PREFIX, GENRES, decadeDeckId, decadeName, decadeOf, genreDeckId, hasEnoughSongs, resolveGenreDeck, RULES, type Song } from "@cronobeat/shared";
 
 export interface DeckSummary {
   id: string;
   name: string;
   count: number;
   /** "catalog": basic e pacotes do catálogo (só leitura); "custom": playlist importada (data/decks). */
-  kind: "catalog" | "custom";
+  kind: "catalog" | "custom" | "genre" | "decade";
+  /** Só em baralhos por gênero/década: false se tem músicas de menos para uma partida. */
+  available?: boolean;
+  /** Só em baralhos por gênero/década: mínimo de músicas exigido. */
+  minSongs?: number;
 }
 
 export interface Deck extends DeckSummary {
@@ -59,6 +63,7 @@ export function validateSongs(input: unknown): Song[] {
       const v = s[key];
       if (typeof v === "string" && v) song[key] = v;
     }
+    if (typeof s.genre === "string" && s.genre.trim()) song.genre = s.genre.trim();
     if (typeof s.startSeconds === "number" && s.startSeconds >= 0) song.startSeconds = s.startSeconds;
     if (typeof s.deezerId === "number") song.deezerId = s.deezerId;
     if (s.yearSource === "musicbrainz" || s.yearSource === "deezer" || s.yearSource === "manual") {
@@ -133,12 +138,30 @@ export class DeckStore {
   }
 
   isCatalogDeck(id: string): boolean {
-    return id === "basic" || this.packs().has(id);
+    return id === "basic" || this.packs().has(id) || id.startsWith(GENRE_PREFIX) || id.startsWith(DECADE_PREFIX);
+  }
+
+  /** Baralhos por gênero e por década (só os com ao menos uma música; os com poucas ficam `available: false`). */
+  genreDecks(): DeckSummary[] {
+    const out: DeckSummary[] = [];
+    const summary = (id: string, name: string, count: number, kind: "genre" | "decade"): DeckSummary => ({
+      id, name, count, kind, available: hasEnoughSongs(count), minSongs: RULES.minGenreSongs,
+    });
+    for (const genre of Object.keys(GENRES)) {
+      const count = this.catalog.filter((s) => s.genre === genre).length;
+      if (count > 0) out.push(summary(genreDeckId(genre), GENRES[genre] as string, count, "genre"));
+    }
+    out.sort((a, b) => b.count - a.count);
+    const decades = new Map<number, number>();
+    for (const s of this.catalog) decades.set(decadeOf(s.year), (decades.get(decadeOf(s.year)) ?? 0) + 1);
+    for (const d of [...decades.keys()].sort((a, b) => a - b)) out.push(summary(decadeDeckId(d), decadeName(d), decades.get(d) as number, "decade"));
+    return out;
   }
 
   async list(): Promise<DeckSummary[]> {
     const out: DeckSummary[] = [{ id: "basic", name: PACK_NAMES.basic as string, count: this.catalog.length, kind: "catalog" }];
     for (const [id, songs] of this.packs()) out.push({ id, name: PACK_NAMES[id] ?? id, count: songs.length, kind: "catalog" });
+    out.push(...this.genreDecks());
     let files: string[] = [];
     try {
       files = (await readdir(this.decksDir)).filter((f) => f.endsWith(".json"));
@@ -154,6 +177,12 @@ export class DeckStore {
 
   async get(id: string): Promise<Deck | undefined> {
     if (id === "basic") return { id, name: PACK_NAMES.basic as string, count: this.catalog.length, kind: "catalog", songs: [...this.catalog] };
+    const byGenre = resolveGenreDeck(id, this.catalog);
+    if (byGenre) {
+      if (byGenre.songs.length === 0) return undefined;
+      const kind = id.startsWith(GENRE_PREFIX) ? "genre" : "decade";
+      return { id, name: byGenre.name, count: byGenre.songs.length, kind, available: hasEnoughSongs(byGenre.songs.length), minSongs: RULES.minGenreSongs, songs: byGenre.songs };
+    }
     const pack = this.packs().get(id);
     if (pack) return { id, name: PACK_NAMES[id] ?? id, count: pack.length, kind: "catalog", songs: [...pack] };
     const custom = await this.readCustom(id);
