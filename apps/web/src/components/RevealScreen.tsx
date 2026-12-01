@@ -100,7 +100,6 @@ export function RevealScreen({ state, meId }: { state: PublicRoomState; meId: st
   const iAmDj = me?.isDj === true;
   const { card } = reveal;
   const myGuess = recallGuess(state.round);
-  const myResult = reveal.results.find((r) => r.playerId === meId);
   const guessWon = !!myResult?.earnedToken;
 
   return (
