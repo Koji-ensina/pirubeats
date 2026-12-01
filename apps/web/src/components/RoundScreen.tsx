@@ -7,6 +7,7 @@ import { RULES, type PublicRoomState } from "@cronobeat/shared";
 import { Avatar } from "./Avatar";
 import { Countdown } from "./Countdown";
 import { PlayersBar } from "./PlayersBar";
+import { TableButton } from "./TableView";
 import { Timeline } from "./Timeline";
 import { Vinyl } from "./Vinyl";
 import { modeName } from "./ConfigPanel";
@@ -164,7 +165,10 @@ export function RoundScreen({ state, meId }: { state: PublicRoomState; meId: str
           <Countdown endsAt={state.phaseEndsAt} clockOffset={snapshot.clockOffset} total={total} label={phase === "challenge" ? "Tempo para desafiar" : "Tempo para jogar"} />
         </header>
 
-        <PlayersBar players={players} meId={meId} activeId={state.activePlayerId} target={config.targetCards} />
+        <div className="bar-row">
+          <PlayersBar players={players} meId={meId} activeId={state.activePlayerId} target={config.targetCards} />
+          <TableButton state={state} meId={meId} />
+        </div>
 
         {mode === "beforeAfter" ? (
           <section className="ba" aria-label="Antes ou depois">
