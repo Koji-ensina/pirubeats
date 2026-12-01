@@ -11,6 +11,7 @@ import { Vinyl } from "./Vinyl";
 import { RULES } from "@cronobeat/shared";
 import { useGame } from "@/lib/GameProvider";
 import { useReducedMotion } from "@/lib/clock";
+import { recallGuess } from "@/lib/guessMemory";
 
 function describe(r: RoundResult, isActive: boolean, classic: boolean): { text: string; tone: "good" | "bad" | "neutral" } {
   const bits: string[] = [];
@@ -88,6 +89,9 @@ export function RevealScreen({ state, meId }: { state: PublicRoomState; meId: st
 
   const iAmDj = me?.isDj === true;
   const { card } = reveal;
+  const myGuess = recallGuess(state.round);
+  const myResult = reveal.results.find((r) => r.playerId === meId);
+  const guessWon = !!myResult?.earnedToken;
 
   return (
     <main className="screen reveal">
@@ -104,6 +108,14 @@ export function RevealScreen({ state, meId }: { state: PublicRoomState; meId: st
       <YearCounter year={card.year} />
       <h1 className="reveal-title">{card.title}</h1>
       <p className="reveal-artist">{card.artist}</p>
+
+      {myGuess && (
+        <p className={`guess-result ${guessWon ? "guess-result-good" : "guess-result-bad"}`} role="status">
+          {guessWon
+            ? "🎤 Palpite certeiro! Você ganhou +1 ficha."
+            : `🎤 Seu palpite (${[myGuess.artist, myGuess.title].filter(Boolean).join(" – ")}) não valeu ficha desta vez. Para valer, é preciso acertar artista e título.`}
+        </p>
+      )}
 
       <ul className="results" aria-label="Resultados da rodada">
         {reveal.results.map((r) => {
