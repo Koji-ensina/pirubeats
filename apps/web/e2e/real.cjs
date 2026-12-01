@@ -59,6 +59,9 @@ async function main() {
   const dj = await newPage(browser, "dj");
   await dj.goto(BASE);
   await dj.getByRole("link", { name: "Criar sala" }).click();
+  await dj.getByText("quem cria a sala vira o DJ").waitFor();
+  await shot(dj, "00-aviso-dj");
+  await dj.getByRole("button", { name: "Entendi, continuar" }).click();
   await dj.getByLabel("Seu apelido").fill("Koji");
   await dj.getByRole("button", { name: "Criar sala" }).click();
   await dj.waitForURL(/\/s\//, { timeout: 15000 });
@@ -81,6 +84,15 @@ async function main() {
   await dj.getByText("Bia").first().waitFor({ timeout: 15000 });
   await sleep(500);
   await shot(dj, "02-sala-de-espera");
+  // Passar o DJ para a Ana e devolver para o Koji.
+  await dj.getByText("Ana").first().waitFor({ timeout: 15000 });
+  await dj.locator(".lobby-player", { hasText: "Ana" }).getByRole("button", { name: "Passar o DJ" }).click();
+  await dj.locator(".lobby-player", { hasText: "Ana" }).getByRole("button", { name: "Passar o DJ" }).first().click();
+  await friends[0].getByRole("button", { name: "Começar a partida" }).waitFor({ timeout: 15000 });
+  await friends[0].locator(".lobby-player", { hasText: "Koji" }).getByRole("button", { name: "Passar o DJ" }).click();
+  await friends[0].locator(".lobby-player", { hasText: "Koji" }).getByRole("button", { name: "Passar o DJ" }).first().click();
+  await dj.getByRole("button", { name: "Começar a partida" }).waitFor({ timeout: 15000 });
+  console.log("passagem de DJ ok");
   await dj.getByRole("button", { name: "Começar a partida" }).click();
 
   const pages = [dj, ...friends];

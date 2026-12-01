@@ -105,7 +105,7 @@ export function Lobby({ state, meId, startOnWait = false }: { state: PublicRoomS
               {p.isDj && <span className="chip chip-dj">DJ</span>}
               {isDj && !p.isDj && p.connected && (
                 passing === p.id ? (
-                  <span className="row">
+                  <span className="row lp-pass">
                     <button
                       className="btn btn-primary"
                       onClick={() => {
@@ -120,7 +120,7 @@ export function Lobby({ state, meId, startOnWait = false }: { state: PublicRoomS
                     </button>
                   </span>
                 ) : (
-                  <button className="btn btn-link" onClick={() => setPassing(p.id)}>
+                  <button className="btn btn-link lp-pass" onClick={() => setPassing(p.id)}>
                     Passar o DJ
                   </button>
                 )
@@ -128,6 +128,7 @@ export function Lobby({ state, meId, startOnWait = false }: { state: PublicRoomS
             </li>
           ))}
         </ul>
+        {isDj && state.players.length > 1 && <p className="muted small">O som da partida sai do seu celular. Para passar o posto, toque em &quot;Passar o DJ&quot; ao lado de um jogador.</p>}
       </section>
 
       <section className="card-panel summary" aria-label="Resumo da partida">
@@ -145,7 +146,6 @@ export function Lobby({ state, meId, startOnWait = false }: { state: PublicRoomS
       <div className="sticky-actions">
         {isDj ? (
           <>
-            <p className="muted small center">O som da partida sai do seu celular. Para passar o posto, toque em &quot;Passar o DJ&quot; ao lado de um jogador.</p>
             <button className="btn btn-primary btn-lg" onClick={start} disabled={!enough}>
               Começar a partida
             </button>
