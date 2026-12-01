@@ -244,7 +244,28 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .song-year { width: 96px; flex: none; }
 .song-year .input { text-align: center; font-family: var(--display); min-height: 46px; padding: 6px; }
 
+/* ---------- feedback do resultado na revelação ---------- */
+.reveal-flash { position: fixed; inset: 0; z-index: 50; pointer-events: none; opacity: 0; animation: reveal-flash 1.3s ease-out 1; }
+.reveal-flash-good { box-shadow: inset 0 0 90px 30px rgba(120, 255, 130, 0.65); background: radial-gradient(circle at 50% 35%, rgba(120, 255, 130, 0.22), transparent 70%); }
+.reveal-flash-bad { box-shadow: inset 0 0 90px 30px rgba(255, 60, 80, 0.7); background: radial-gradient(circle at 50% 35%, rgba(255, 60, 80, 0.25), transparent 70%); }
+@keyframes reveal-flash { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0.35; } }
+.verdict { display: inline-flex; align-items: center; justify-content: center; gap: 10px; align-self: center; padding: 6px 20px 6px 8px; border-radius: 999px; font-family: var(--display); font-size: 1.4rem; border: 3px solid; }
+.verdict-icon { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 2.2rem; line-height: 1; color: #0a0818; }
+.verdict-good { background: #0f2a14; border-color: #5dff7a; color: #d8ffe0; }
+.verdict-good .verdict-icon { background: #5dff7a; }
+.verdict-bad { background: #35101a; border-color: #ff6b7a; color: #ffe0e4; }
+.verdict-bad .verdict-icon { background: #ff6b7a; }
+.reveal-good .reveal-card, .reveal-bad .reveal-card { border-radius: 50%; width: 192px; height: 192px; align-self: center; margin: 0 auto; border: 5px solid; }
+.reveal-good .reveal-card { border-color: #5dff7a; box-shadow: 0 0 36px rgba(93, 255, 122, 0.6); animation: reveal-pulse 0.7s ease-in-out 2; }
+.reveal-bad .reveal-card { border-color: #ff6b7a; box-shadow: 0 0 36px rgba(255, 107, 122, 0.6); }
+.reveal-bad .verdict, .reveal-bad .reveal-card { animation: reveal-shake 0.5s ease-in-out 1; }
+.reveal-good .verdict { animation: reveal-pulse 0.7s ease-in-out 2; }
+@keyframes reveal-shake { 0%, 100% { translate: 0; } 20% { translate: -8px; } 40% { translate: 8px; } 60% { translate: -6px; } 80% { translate: 5px; } }
+@keyframes reveal-pulse { 0%, 100% { scale: 1; } 50% { scale: 1.07; } }
+
 @media (prefers-reduced-motion: reduce) {
+  .reveal-flash { animation: none; opacity: 0.5; }
+  .reveal-bad .verdict, .reveal-bad .reveal-card, .reveal-good .verdict, .reveal-good .reveal-card { animation: none; }
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
   .vinyl-spin::before { animation: none; }
 }

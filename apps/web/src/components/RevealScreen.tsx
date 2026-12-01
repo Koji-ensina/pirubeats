@@ -86,15 +86,32 @@ export function RevealScreen({ state, meId }: { state: PublicRoomState; meId: st
     }
   }
 
+  const myResult = meId ? reveal.results.find((r) => r.playerId === meId) : undefined;
+  const myTone = myResult ? describe(myResult, meId === state.activePlayerId, classic).tone : "neutral";
+  const verdict =
+    myTone === "good"
+      ? { icon: "✓", label: myResult?.wonCard && classic && meId !== state.activePlayerId ? "Roubou!" : "Acertou!" }
+      : myTone === "bad"
+        ? { icon: "✗", label: "Errou" }
+        : null;
+
   const iAmDj = me?.isDj === true;
   const { card } = reveal;
 
   return (
-    <main className="screen reveal">
+    <main className={`screen reveal${verdict ? ` reveal-${myTone}` : ""}`}>
+      {verdict && <div className={`reveal-flash reveal-flash-${myTone}`} aria-hidden="true" />}
       <header className="reveal-head">
         <p className="eyebrow">Revelação · rodada {state.round}</p>
         <Countdown endsAt={state.phaseEndsAt} clockOffset={snapshot.clockOffset} total={RULES.revealSeconds} label="Próxima rodada em" />
       </header>
+
+      {verdict && (
+        <motion.div className={`verdict verdict-${myTone}`} role="status" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 16 }}>
+          <span className="verdict-icon" aria-hidden="true">{verdict.icon}</span>
+          <span className="verdict-label">{verdict.label}</span>
+        </motion.div>
+      )}
 
       <motion.div className="reveal-card" initial={{ rotateY: 180, scale: 0.6, opacity: 0 }} animate={{ rotateY: 0, scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 90, damping: 14 }}>
         <Vinyl seed={card.songId} size={168} spin>
