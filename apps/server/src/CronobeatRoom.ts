@@ -230,6 +230,10 @@ export class CronobeatRoom extends Room {
           this.sendTo(client, "error", { code: "bad_request", message: `Baralho não encontrado: ${this.game.config.deckId}` });
           return;
         }
+        if (deck.available === false) {
+          this.sendTo(client, "error", { code: "bad_request", message: `O baralho "${deck.name}" tem poucas músicas (${deck.count}; o mínimo é ${deck.minSongs}). Escolha outro.` });
+          return;
+        }
         action = { type: "start", playerId, songs: deck.songs };
         break;
       }

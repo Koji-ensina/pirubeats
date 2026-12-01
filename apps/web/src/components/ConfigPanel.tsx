@@ -26,7 +26,14 @@ export function ConfigPanel({ state, onChange, onImport }: Props) {
       alive = false;
     };
   }, []);
-  const deckKnown = decks.some((d) => d.id === cfg.deckId);
+  const isThemed = (d: DeckInfo) => d.kind === "genre" || d.kind === "decade";
+  const plainDecks = decks.filter((d) => !isThemed(d));
+  const genres = decks.filter((d) => d.kind === "genre");
+  const decades = decks.filter((d) => d.kind === "decade");
+  const deckKnown = plainDecks.some((d) => d.id === cfg.deckId);
+  const themedOn = decks.some((d) => isThemed(d) && d.id === cfg.deckId);
+  const themedLabel = (d: DeckInfo) =>
+    d.available === false ? `${d.name} (${d.count} músicas, poucas: mínimo ${d.minSongs})` : `${d.name} (${d.count} músicas)`;
 
   return (
     <div className="stack">
@@ -44,16 +51,43 @@ export function ConfigPanel({ state, onChange, onImport }: Props) {
 
       <label className="field">
         <span className="field-label">Baralho</span>
-        <select className="input" value={cfg.deckId} onChange={(e) => onChange({ deckId: e.target.value })}>
-          {decks.map((d) => (
+        <select className="input" value={themedOn ? "" : cfg.deckId} onChange={(e) => onChange({ deckId: e.target.value })}>
+          {themedOn && <option value="" disabled>Escolhido abaixo (gênero ou época)</option>}
+          {plainDecks.map((d) => (
             <option key={d.id} value={d.id}>
               {d.name}
               {d.count ? ` (${d.count} músicas)` : ""}
             </option>
           ))}
-          {!deckKnown && <option value={cfg.deckId}>{cfg.deckId === "basic" ? "Lista básica" : "Sua playlist"}</option>}
+          {!deckKnown && !themedOn && <option value={cfg.deckId}>{cfg.deckId === "basic" ? "Lista básica" : "Sua playlist"}</option>}
         </select>
       </label>
+      {genres.length > 0 && (
+        <label className="field">
+          <span className="field-label">Ou só um gênero</span>
+          <select className="input" value={genres.some((d) => d.id === cfg.deckId) ? cfg.deckId : ""} onChange={(e) => onChange({ deckId: e.target.value || "basic" })}>
+            <option value="">Todos os gêneros</option>
+            {genres.map((d) => (
+              <option key={d.id} value={d.id} disabled={d.available === false}>
+                {themedLabel(d)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {decades.length > 0 && (
+        <label className="field">
+          <span className="field-label">Ou só uma época</span>
+          <select className="input" value={decades.some((d) => d.id === cfg.deckId) ? cfg.deckId : ""} onChange={(e) => onChange({ deckId: e.target.value || "basic" })}>
+            <option value="">Todas as épocas</option>
+            {decades.map((d) => (
+              <option key={d.id} value={d.id} disabled={d.available === false}>
+                {themedLabel(d)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <button type="button" className="btn btn-ghost" onClick={onImport}>
         🎧 Use sua playlist
       </button>

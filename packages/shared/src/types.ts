@@ -13,6 +13,8 @@ export interface Song {
   year: number;
   /** Pacote a que pertence, ex.: "mpb", "sertanejo", "pop-80s". Playlists importadas usam "custom". */
   pack: string;
+  /** Gênero musical (slug de GENRES, ex.: "rock"). Opcional: playlists importadas não têm. */
+  genre?: string;
   /** Vídeo do YouTube que toca no celular do DJ nas rodadas dos outros. */
   youtubeId?: string;
   /** Vídeo alternativo (lyric video / áudio oficial) se o principal não puder ser embutido. */
@@ -160,4 +162,6 @@ export const RULES = {
   revealSeconds: 8,
   minPlayers: 2,
   maxPlayers: 12,
+  /** Mínimo de músicas para um baralho por gênero/década poder ser escolhido na partida. */
+  minGenreSongs: 15,
 } as const;

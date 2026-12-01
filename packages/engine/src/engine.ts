@@ -106,7 +106,7 @@ export function validateConfig(partial: Partial<RoomConfig>, base: RoomConfig): 
     next.mode = partial.mode;
   }
   if (partial.deckId !== undefined) {
-    if (typeof partial.deckId !== "string" || !/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(partial.deckId)) {
+    if (typeof partial.deckId !== "string" || !/^(?:(?:genre|decade):)?[a-z0-9][a-z0-9_-]{0,63}$/i.test(partial.deckId)) {
       throw new GameError("bad_request", "Baralho inválido.");
     }
     next.deckId = partial.deckId;
