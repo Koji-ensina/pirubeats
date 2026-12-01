@@ -14,7 +14,8 @@ export function Lobby({ state, meId, startOnWait = false }: { state: PublicRoomS
   const router = useRouter();
   const me = state.players.find((p) => p.id === meId);
   const isDj = me?.isDj === true;
-  const [step, setStep] = useState<"config" | "wait">(startOnWait ? "wait" : "config");
+  const [step, setStep] = useState<"config" | "wait">(startOnWait || state.players.length > 1 ? "wait" : "config");
+  const [passing, setPassing] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const link = typeof window === "undefined" ? "" : `${window.location.origin}/s/${state.code}`;
@@ -102,6 +103,28 @@ export function Lobby({ state, meId, startOnWait = false }: { state: PublicRoomS
                 {p.id === meId ? " (você)" : ""}
               </span>
               {p.isDj && <span className="chip chip-dj">DJ</span>}
+              {isDj && !p.isDj && p.connected && (
+                passing === p.id ? (
+                  <span className="row">
+                    <button
+                      className="btn btn-primary"
+                      onClick={() => {
+                        conn?.send("passDj", { to: p.id });
+                        setPassing(null);
+                      }}
+                    >
+                      Passar o DJ
+                    </button>
+                    <button className="btn btn-link" onClick={() => setPassing(null)}>
+                      Cancelar
+                    </button>
+                  </span>
+                ) : (
+                  <button className="btn btn-link" onClick={() => setPassing(p.id)}>
+                    Passar o DJ
+                  </button>
+                )
+              )}
             </li>
           ))}
         </ul>
@@ -122,6 +145,7 @@ export function Lobby({ state, meId, startOnWait = false }: { state: PublicRoomS
       <div className="sticky-actions">
         {isDj ? (
           <>
+            <p className="muted small center">O som da partida sai do seu celular. Para passar o posto, toque em &quot;Passar o DJ&quot; ao lado de um jogador.</p>
             <button className="btn btn-primary btn-lg" onClick={start} disabled={!enough}>
               Começar a partida
             </button>

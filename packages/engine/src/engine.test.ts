@@ -872,3 +872,27 @@ describe("informação escondida", () => {
     }
   });
 });
+
+describe("passar o DJ no lobby", () => {
+  it("o DJ passa o posto para outro jogador conectado", () => {
+    const sim = new Sim({ config: { mode: "classic" } });
+    sim.join("dj", "ana", "bia");
+    sim.act({ type: "passDj", playerId: "dj", to: "ana" });
+    expect(sim.state.djId).toBe("ana");
+  });
+
+  it("recusa quem não é DJ, a si mesmo e jogador desconhecido", () => {
+    const sim = new Sim({ config: { mode: "classic" } });
+    sim.join("dj", "ana", "bia");
+    sim.act({ type: "passDj", playerId: "ana", to: "bia" });
+    sim.act({ type: "passDj", playerId: "dj", to: "dj" });
+    sim.act({ type: "passDj", playerId: "dj", to: "ninguem" });
+    expect(sim.state.djId).toBe("dj");
+  });
+
+  it("não vale depois que a partida começou", () => {
+    const sim = classic();
+    sim.act({ type: "passDj", playerId: "dj", to: "ana" });
+    expect(sim.state.djId).toBe("dj");
+  });
+});

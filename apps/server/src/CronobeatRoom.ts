@@ -48,6 +48,7 @@ export interface Services {
 
 const CLIENT_MESSAGES: ClientMessageType[] = [
   "configure",
+  "passDj",
   "start",
   "place",
   "answerBeforeAfter",
@@ -234,6 +235,9 @@ export class CronobeatRoom extends Room {
       }
       case "configure":
         action = { type: "configure", playerId, config: body as ClientMessages["configure"] };
+        break;
+      case "passDj":
+        action = { type: "passDj", playerId, to: String(body.to ?? "") };
         break;
       case "place":
         action = { type: "place", playerId, slot: body.slot as number };

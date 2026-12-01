@@ -212,6 +212,14 @@ export class MockConnection extends BaseConnection {
         if (this.phase !== "lobby") return this.fail("wrong_phase", "A partida já começou.");
         this.config = { ...this.config, ...(body as Partial<RoomConfig>) };
         return this.publish();
+      case "passDj": {
+        if (!isDj) return this.fail("not_dj", "Só o DJ pode passar o posto.");
+        if (this.phase !== "lobby") return this.fail("wrong_phase", "A partida já começou.");
+        const to = this.player(String(body.to ?? ""));
+        if (!to || to.id === me) return this.fail("bad_request", "Escolha outro jogador.");
+        for (const p of this.players) p.isDj = p.id === to.id;
+        return this.publish();
+      }
       case "start":
         if (!isDj) return this.fail("not_dj", "Só o DJ começa a partida.");
         if (this.phase !== "lobby") return this.fail("wrong_phase", "A partida já começou.");

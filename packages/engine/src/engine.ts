@@ -636,6 +636,17 @@ export function createEngine(options: EngineOptions = {}): Engine {
       c.s.config = validateConfig(a.config, c.s.config);
     },
 
+    passDj(c, a) {
+      const s = c.s;
+      requireDj(s, a.playerId);
+      requirePhase(s, "lobby");
+      const target = player(s, a.to);
+      if (!target || a.to === a.playerId) throw new GameError("bad_request", "Escolha outro jogador.");
+      if (!target.connected) throw new GameError("bad_request", "Esse jogador está desconectado.");
+      s.djId = target.id;
+      s.djDisconnectedAt = undefined;
+    },
+
     start(c, a) {
       const s = c.s;
       requireDj(s, a.playerId);
