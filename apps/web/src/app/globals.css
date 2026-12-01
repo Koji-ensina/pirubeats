@@ -323,3 +323,13 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 @media (min-width: 720px) {
   .table-dialog { width: min(920px, 94vw); height: min(90dvh, 900px); margin: auto; border-radius: 22px; border: 2px solid var(--line); }
 }
+
+/* ---- vários perfis no mesmo celular ---- */
+.local-bar { padding: 8px 12px 4px; background: var(--surface); border-bottom: 2px solid var(--line); position: sticky; top: 0; z-index: 30; }
+.local-title { margin: 0 0 6px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.75; }
+.local-list { list-style: none; margin: 0; padding: 0 0 6px; display: flex; gap: 8px; overflow-x: auto; }
+.local-chip { display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 6px; border-radius: 999px; border: 2px solid var(--line); background: transparent; color: inherit; font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; min-height: 44px; }
+.local-on { border-color: var(--lime); background: rgba(160, 255, 80, 0.14); }
+.local-turn { box-shadow: 0 0 0 3px var(--amber); }
+.local-pass { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; background: var(--amber); color: #2a1800; padding: 10px 12px; border-radius: 12px; margin-bottom: 8px; font-weight: 700; }
+.local-lobby { margin-top: 10px; display: grid; gap: 8px; }
