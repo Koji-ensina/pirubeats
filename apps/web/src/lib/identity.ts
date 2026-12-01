@@ -1,4 +1,17 @@
-export const AVATARS = ["🦊", "🐙", "🦄", "🐸", "🦁", "🐼", "🦉", "🐳", "🐯", "🦖", "🐝", "🦩"];
+/** Os 12 primeiros são os avatares antigos (perfis salvos continuam válidos). */
+export const AVATARS = [
+  // bichos
+  "🦊", "🐙", "🦄", "🐸", "🦁", "🐼", "🦉", "🐳", "🐯", "🦖", "🐝", "🦩",
+  "🐶", "🐱", "🐵", "🐰", "🐨", "🐧", "🐢", "🦋", "🐬", "🦈",
+  // comida
+  "🍕", "🍔", "🍟", "🍩", "🍦", "🍓", "🍉", "🍌", "🌮", "🍿",
+  // céu e natureza
+  "🚀", "🌙", "⭐", "🌈", "🔥", "⚡",
+  // esportes e jogos
+  "⚽", "🏀", "🎯", "🎮",
+  // música
+  "🎧", "🎸", "🎤", "🥁", "🎹", "🎺",
+];
 
 const NICK_KEY = "cronobeat.profile";
 

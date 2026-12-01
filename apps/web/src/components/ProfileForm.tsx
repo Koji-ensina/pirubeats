@@ -54,7 +54,7 @@ export function ProfileForm({ title, submitLabel, busy, error, onSubmit, note }:
         />
       </label>
       <fieldset className="field">
-        <legend className="field-label">Seu avatar</legend>
+        <legend className="field-label">Seu avatar (role para ver mais)</legend>
         <div className="avatar-grid" role="radiogroup" aria-label="Avatar">
           {AVATARS.map((a) => (
             <button
