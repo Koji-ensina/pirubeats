@@ -183,9 +183,22 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .slot-badges { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
 .timeline-owner { font-size: 0.8rem; color: var(--muted); text-align: center; margin-top: -6px; }
 
-.guess { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
-.guess summary { cursor: pointer; font-weight: 700; }
-.guess .stack { margin-top: 10px; }
+.guess { background: var(--surface); border: 2px dashed var(--line); border-radius: 14px; padding: 4px; }
+.guess-open { appearance: none; width: 100%; min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: transparent; border: 0; color: var(--text); text-align: left; cursor: pointer; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
+.guess-open:focus-visible { outline: 3px solid var(--pink); }
+.guess-emoji { font-size: 1.6rem; }
+.guess-open-text { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.guess-head { font-weight: 800; }
+.guess-help { color: var(--muted); font-size: 0.85rem; }
+.guess-chevron { font-size: 1.3rem; color: var(--muted); }
+.guess form, .guess .stack { padding: 10px; }
+.guess-label { font-weight: 700; font-size: 0.9rem; }
+.guess-sent { border-style: solid; border-color: var(--lime); }
+.guess-done { padding: 10px 12px; }
+.guess-done .guess-head { color: var(--lime); }
+.guess-result { border-radius: 12px; padding: 10px 12px; font-weight: 700; background: var(--surface); border-left: 5px solid var(--line); }
+.guess-result-good { border-left-color: var(--lime); }
+.guess-result-bad { border-left-color: var(--amber); font-weight: 600; }
 
 .ba { text-align: center; display: flex; flex-direction: column; gap: 8px; padding: 8px 0; }
 .ba-label { color: var(--muted); font-weight: 700; }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, pointerWithin, rectIntersection, useDraggable, useSensor, useSensors, type CollisionDetection, type DragEndEvent } from "@dnd-kit/core";
 import { motion } from "motion/react";
 import { RULES, type PublicRoomState } from "@cronobeat/shared";
@@ -12,6 +12,7 @@ import { Vinyl } from "./Vinyl";
 import { modeName } from "./ConfigPanel";
 import { useGame } from "@/lib/GameProvider";
 import { useReducedMotion } from "@/lib/clock";
+import { rememberGuess } from "@/lib/guessMemory";
 
 const collision: CollisionDetection = (args) => {
   const within = pointerWithin(args);
@@ -62,6 +63,8 @@ export function RoundScreen({ state, meId }: { state: PublicRoomState; meId: str
   const [artist, setArtist] = useState("");
   const [title, setTitle] = useState("");
   const [guessSent, setGuessSent] = useState(false);
+  const [guessOpen, setGuessOpen] = useState(false);
+  const artistRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
 
   const roundKey = `${state.round}-${phase}`;
@@ -73,6 +76,7 @@ export function RoundScreen({ state, meId }: { state: PublicRoomState; meId: str
     setArtist("");
     setTitle("");
     setGuessSent(false);
+    setGuessOpen(false);
   }, [state.round]);
   // erro do servidor depois de enviar: libera de novo
   useEffect(() => {
@@ -103,6 +107,7 @@ export function RoundScreen({ state, meId }: { state: PublicRoomState; meId: str
   const canGuess = !djBlocked && (mode !== "classic" || iAmActive) && (phase === "turn" || phase === "challenge") && !(mode === "beforeAfter" && false);
   const sendGuess = () => {
     if (!artist.trim() && !title.trim()) return;
+    rememberGuess(state.round, artist.trim(), title.trim());
     conn?.send("guess", { artist: artist.trim() || undefined, title: title.trim() || undefined });
   };
 
@@ -200,16 +205,62 @@ export function RoundScreen({ state, meId }: { state: PublicRoomState; meId: str
         {mode !== "beforeAfter" && shown && <p className="timeline-owner">{shown.id === meId ? "Sua linha do tempo" : `Linha do tempo de ${shown.nickname}`}</p>}
 
         {canGuess && (
-          <details className="guess">
-            <summary>🎤 Palpite bônus: acerte artista e título e ganhe 1 ficha</summary>
-            <div className="stack">
-              <input className="input" value={artist} onChange={(e) => setArtist(e.target.value)} placeholder="Artista" aria-label="Artista (opcional)" autoComplete="off" />
-              <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título da música" aria-label="Título (opcional)" autoComplete="off" />
-              <button className="btn btn-ghost" type="button" onClick={sendGuess} disabled={guessSent || (!artist.trim() && !title.trim())}>
-                {guessSent ? "Palpite enviado ✓" : "Enviar palpite"}
+          <section className={`guess ${guessSent ? "guess-sent" : ""}`} aria-labelledby="guess-title">
+            {guessSent ? (
+              <div className="guess-done" role="status">
+                <p id="guess-title" className="guess-head">
+                  ✓ Palpite enviado!
+                </p>
+                <p className="guess-help">
+                  Você chutou {artist.trim() && <b>{artist.trim()}</b>}
+                  {artist.trim() && title.trim() && " – "}
+                  {title.trim() && <b>{title.trim()}</b>}. Na revelação a gente conta se valeu a ficha.
+                </p>
+              </div>
+            ) : !guessOpen ? (
+              <button
+                type="button"
+                className="guess-open"
+                onClick={() => {
+                  setGuessOpen(true);
+                  setTimeout(() => artistRef.current?.focus(), 0);
+                }}
+                aria-expanded={false}
+                aria-controls="guess-form"
+              >
+                <span className="guess-emoji" aria-hidden="true">🎤</span>
+                <span className="guess-open-text">
+                  <span id="guess-title" className="guess-head">Sabe a música? Chute e ganhe 1 ficha</span>
+                  <span className="guess-help">Opcional: toque para digitar o artista e o título.</span>
+                </span>
+                <span className="guess-chevron" aria-hidden="true">▾</span>
               </button>
-            </div>
-          </details>
+            ) : (
+              <form
+                id="guess-form"
+                className="stack"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  sendGuess();
+                }}
+              >
+                <p id="guess-title" className="guess-head">🎤 Sabe a música? Chute e ganhe 1 ficha</p>
+                <p className="guess-help">É opcional: se não souber, é só seguir jogando, você não perde nada. Acertando artista e título, ganha 1 ficha na revelação.</p>
+                <label className="guess-label" htmlFor="guess-artist">Artista</label>
+                <input id="guess-artist" ref={artistRef} className="input" value={artist} onChange={(e) => setArtist(e.target.value)} placeholder="Ex.: Legião Urbana" autoComplete="off" autoCorrect="off" enterKeyHint="next" />
+                <label className="guess-label" htmlFor="guess-song">Título da música</label>
+                <input id="guess-song" className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Pais e Filhos" autoComplete="off" autoCorrect="off" enterKeyHint="send" />
+                <div className="row">
+                  <button className="btn btn-ghost" type="button" onClick={() => setGuessOpen(false)}>
+                    Fechar
+                  </button>
+                  <button className="btn btn-primary grow" type="submit" disabled={!artist.trim() && !title.trim()}>
+                    Enviar palpite
+                  </button>
+                </div>
+              </form>
+            )}
+          </section>
         )}
 
         <div className="sticky-actions">
