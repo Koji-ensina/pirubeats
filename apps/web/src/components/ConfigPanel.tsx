@@ -5,9 +5,9 @@ import { RULES, type GameMode, type PublicRoomState, type RoomConfig } from "@cr
 import { fetchDecks, FALLBACK_DECKS, type DeckInfo } from "@/lib/decks";
 
 const MODES: { id: GameMode; name: string; desc: string }[] = [
-  { id: "classic", name: "Clássico", desc: "Um por vez, com desafios e roubo de cartas." },
-  { id: "together", name: "Todos Juntos", desc: "Todos posicionam a mesma música ao mesmo tempo." },
-  { id: "beforeAfter", name: "Antes ou Depois", desc: "Rápido: o ano da música é antes ou depois de…?" },
+  { id: "beforeAfter", name: "Carioquinha", desc: "O clássico: o ano da música é antes ou depois de…?" },
+  { id: "classic", name: "Clássico", desc: "Um por vez, com fichas, desafios e roubo de cartas." },
+  { id: "together", name: "Rápido", desc: "Todos colocam a mesma música no lugar certo, ao mesmo tempo." },
 ];
 
 interface Props {

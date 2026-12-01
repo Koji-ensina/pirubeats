@@ -124,7 +124,7 @@ export function RoundScreen({ state, meId }: { state: PublicRoomState; meId: str
   const status = useMemo(() => {
     if (state.paused) return "O DJ caiu. A rodada continua quando ele voltar.";
     if (mode === "beforeAfter") return sent ? `Resposta enviada! Já responderam ${waitingCount}.` : "A música é antes ou depois deste ano?";
-    if (mode === "together") return sent ? `Posição enviada! Já responderam ${waitingCount}.` : "Todos juntos: coloque a música na sua linha do tempo.";
+    if (mode === "together") return sent ? `Posição enviada! Já responderam ${waitingCount}.` : "Modo rápido: coloque a música na sua linha do tempo.";
     if (phase === "challenge") {
       if (iAmActive) return "Você escolheu. Os outros podem desafiar…";
       if (canChallenge) return `${active?.nickname ?? "Alguém"} apostou neste espaço. Acha que errou? Escolha outro.`;

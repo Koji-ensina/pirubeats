@@ -21,7 +21,7 @@ import { BaseConnection, serverUrl, clearSession, saveSession, type SavedSession
 export class ColyseusConnection extends BaseConnection {
   readonly kind = "colyseus" as const;
   private room: Room | null = null;
-  private joinOptions: JoinOptions;
+  private readonly joinOptions: JoinOptions;
   private leaving = false;
 
   private constructor(options: JoinOptions) {
@@ -46,8 +46,10 @@ export class ColyseusConnection extends BaseConnection {
   static async resume(saved: SavedSession): Promise<ColyseusConnection | null> {
     const conn = new ColyseusConnection({ nickname: saved.nickname, avatar: saved.avatar, reconnectToken: saved.reconnectToken });
     try {
+      // O token guardado é o do jogo (não o do Colyseus): o servidor o reconhece em onJoin
+      // e devolve o mesmo jogador, sem criar um novo.
       const client = new Client(serverUrl());
-      conn.attach(await client.reconnect(saved.reconnectToken));
+      conn.attach(await client.joinById(saved.code.trim().toUpperCase(), conn.joinOptions));
       return conn;
     } catch {
       clearSession();
