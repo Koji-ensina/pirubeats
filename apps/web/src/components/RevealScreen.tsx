@@ -6,6 +6,7 @@ import type { PublicRoomState, RoundResult } from "@cronobeat/shared";
 import { Avatar } from "./Avatar";
 import { Countdown } from "./Countdown";
 import { PlayersBar } from "./PlayersBar";
+import { TableButton } from "./TableView";
 import { Timeline } from "./Timeline";
 import { Vinyl } from "./Vinyl";
 import { RULES } from "@cronobeat/shared";
@@ -129,7 +130,10 @@ export function RevealScreen({ state, meId }: { state: PublicRoomState; meId: st
         </section>
       )}
 
-      <PlayersBar players={state.players} meId={meId} activeId={undefined} target={state.config.targetCards} />
+      <div className="bar-row">
+        <PlayersBar players={state.players} meId={meId} activeId={undefined} target={state.config.targetCards} />
+        <TableButton state={state} meId={meId} />
+      </div>
 
       <div className="sticky-actions">
         {iAmDj ? (
