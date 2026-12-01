@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { DjPanel } from "./DjPanel";
 import { EndScreen } from "./EndScreen";
 import { Lobby } from "./Lobby";
+import { LocalPlayersBar } from "./LocalPlayersBar";
 import { ProfileForm } from "./ProfileForm";
 import { RevealScreen } from "./RevealScreen";
 import { RoundScreen } from "./RoundScreen";
@@ -29,7 +30,7 @@ function ErrorToast() {
 }
 
 export function GameRoot({ code }: { code: string }) {
-  const { conn, snapshot, resume, join, busy, error, leave } = useGame();
+  const { conn, snapshot, resume, join, busy, error, leave, djConn, localIds } = useGame();
   const [tried, setTried] = useState(false);
   const [played, setPlayed] = useState(false);
   const phase = snapshot.state?.phase;
@@ -95,7 +96,6 @@ export function GameRoot({ code }: { code: string }) {
   }
 
   const me = state.players.find((p) => p.id === playerId);
-  const isDj = me?.isDj === true;
   const inGame = state.phase === "turn" || state.phase === "challenge" || state.phase === "reveal";
 
   let screen;
@@ -122,12 +122,13 @@ export function GameRoot({ code }: { code: string }) {
         </div>
       )}
       <ErrorToast />
-      {isDj && inGame && (
+      {localIds.length > 1 && <LocalPlayersBar state={state} />}
+      {djConn !== null && inGame && (
         <div className="dj-wrap">
           <DjPanel active />
         </div>
       )}
-      {screen}
+      <div key={playerId ?? "x"}>{screen}</div>
     </div>
   );
 }

@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { RULES, type PublicRoomState, type RoomConfig } from "@cronobeat/shared";
 import { Avatar } from "./Avatar";
+import { ProfileForm } from "./ProfileForm";
 import { ConfigPanel, modeName } from "./ConfigPanel";
 import { unlockAudio } from "@/lib/audio";
 import { useGame } from "@/lib/GameProvider";
 
 export function Lobby({ state, meId, startOnWait = false }: { state: PublicRoomState; meId: string | null; startOnWait?: boolean }) {
-  const { conn } = useGame();
+  const { conn, localIds, addLocal, removeLocal, switchTo, busy, error } = useGame();
+  const [adding, setAdding] = useState(false);
   const router = useRouter();
   const me = state.players.find((p) => p.id === meId);
   const isDj = me?.isDj === true;
@@ -46,6 +48,29 @@ export function Lobby({ state, meId, startOnWait = false }: { state: PublicRoomS
     }
     void copy();
   };
+
+  const canAddLocal = conn?.kind === "colyseus" && state.players.length < RULES.maxPlayers;
+
+  if (adding) {
+    return (
+      <main className="screen">
+        <button className="back" onClick={() => setAdding(false)}>
+          ← Voltar
+        </button>
+        <ProfileForm
+          extra
+          title="Mais um jogador neste celular"
+          submitLabel="Entrar na sala"
+          busy={busy}
+          error={error}
+          note="Esse jogador vai usar este mesmo celular. Na hora de jogar, é só tocar no nome dele."
+          onSubmit={async (p) => {
+            if (await addLocal({ nickname: p.nickname, avatar: p.avatar })) setAdding(false);
+          }}
+        />
+      </main>
+    );
+  }
 
   if (isDj && step === "config") {
     return (
@@ -103,6 +128,16 @@ export function Lobby({ state, meId, startOnWait = false }: { state: PublicRoomS
                 {p.id === meId ? " (você)" : ""}
               </span>
               {p.isDj && <span className="chip chip-dj">DJ</span>}
+              {localIds.length > 1 && localIds.includes(p.id) && p.id !== meId && (
+                <>
+                  <button className="btn btn-link" onClick={() => switchTo(p.id)}>
+                    Usar
+                  </button>
+                  <button className="btn btn-link" onClick={() => removeLocal(p.id)} aria-label={`Tirar ${p.nickname} deste celular`}>
+                    Tirar
+                  </button>
+                </>
+              )}
               {isDj && !p.isDj && p.connected && (
                 passing === p.id ? (
                   <span className="row">
@@ -129,6 +164,20 @@ export function Lobby({ state, meId, startOnWait = false }: { state: PublicRoomS
           ))}
         </ul>
       </section>
+
+      {conn?.kind === "colyseus" && (
+        <section className="local-lobby" aria-label="Dividir o celular">
+          <button className="btn btn-ghost" onClick={() => setAdding(true)} disabled={!canAddLocal}>
+            ➕ Adicionar jogador neste celular
+          </button>
+          <p className="muted small center">
+            {canAddLocal ? "Sem celular para todo mundo? Dá para dividir este aparelho." : `A sala já está cheia (${RULES.maxPlayers} jogadores).`}
+          </p>
+          {localIds.length > 1 && !isDj && state.players.some((p) => p.isDj && localIds.includes(p.id)) && (
+            <p className="muted small center">O DJ está neste celular: toque no nome dele em &quot;Quem está jogando&quot; para começar a partida.</p>
+          )}
+        </section>
+      )}
 
       <section className="card-panel summary" aria-label="Resumo da partida">
         <span>🎮 {modeName(cfg.mode)}</span>

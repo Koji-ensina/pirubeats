@@ -77,7 +77,7 @@ type PlayCmd = DjPlayCommand;
  * - Deezer: <audio> com a prévia e nada da música na tela.
  */
 export function DjPanel({ active }: { active: boolean }) {
-  const { conn, djPlay, djStoppedRound } = useGame();
+  const { djConn: conn, djPlay, djStoppedRound } = useGame();
   const cmd = djPlay as PlayCmd | null;
   const stopped = cmd !== null && djStoppedRound === cmd.round;
   const [status, setStatus] = useState<Status>("idle");

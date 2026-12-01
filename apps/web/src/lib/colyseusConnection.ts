@@ -8,7 +8,7 @@ import {
   type JoinOptions,
   type PublicRoomState,
 } from "@cronobeat/shared";
-import { BaseConnection, serverUrl, clearSession, saveSession, type SavedSession } from "./connection";
+import { BaseConnection, serverUrl, removeSession, saveSession, type SavedSession } from "./connection";
 
 /**
  * Conexão real com o servidor Colyseus. O estado vem pela mensagem `state` (JSON simples),
@@ -52,7 +52,7 @@ export class ColyseusConnection extends BaseConnection {
       conn.attach(await client.joinById(saved.code.trim().toUpperCase(), conn.joinOptions));
       return conn;
     } catch {
-      clearSession();
+      removeSession(saved.playerId);
       return null;
     }
   }
@@ -112,7 +112,7 @@ export class ColyseusConnection extends BaseConnection {
 
   leave(): void {
     this.leaving = true;
-    clearSession();
+    removeSession(this.snapshot.playerId);
     void this.room?.leave(true);
   }
 }
