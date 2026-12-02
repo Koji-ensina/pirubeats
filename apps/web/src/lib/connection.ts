@@ -101,32 +101,59 @@ export interface SavedSession {
   avatar: string;
 }
 
-const SESSION_KEY = "cronobeat.session";
+const SESSION_KEY = "cronobeat.session"; // formato antigo: uma sessão só (ainda lido, para não perder quem está jogando)
+const SESSIONS_KEY = "cronobeat.sessions"; // lista: um item por perfil neste aparelho
 const MOCK_KEY = "cronobeat.mock";
 
-export function loadSession(): SavedSession | null {
+function isSaved(x: unknown): x is SavedSession {
+  const s = x as Partial<SavedSession> | null;
+  return !!s && typeof s.code === "string" && typeof s.playerId === "string" && typeof s.reconnectToken === "string";
+}
+
+/** Todas as sessões guardadas neste aparelho (um perfil por item), na ordem em que entraram. */
+export function loadSessions(): SavedSession[] {
   try {
-    const raw = window.localStorage.getItem(SESSION_KEY);
-    return raw ? (JSON.parse(raw) as SavedSession) : null;
+    const raw = window.localStorage.getItem(SESSIONS_KEY);
+    if (raw) {
+      const list = JSON.parse(raw) as unknown;
+      return Array.isArray(list) ? list.filter(isSaved) : [];
+    }
+    const old = window.localStorage.getItem(SESSION_KEY);
+    const one = old ? (JSON.parse(old) as unknown) : null;
+    return isSaved(one) ? [one] : [];
   } catch {
-    return null;
+    return [];
   }
 }
 
-export function saveSession(s: SavedSession): void {
+function writeSessions(list: SavedSession[]): void {
   try {
-    window.localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+    window.localStorage.removeItem(SESSION_KEY);
+    if (list.length) window.localStorage.setItem(SESSIONS_KEY, JSON.stringify(list));
+    else window.localStorage.removeItem(SESSIONS_KEY);
   } catch {
     /* armazenamento indisponível: seguimos sem reconexão */
   }
 }
 
+/** Guarda (ou atualiza) um perfil. Sessões de outra sala ficam para trás: só vale a sala atual. */
+export function saveSession(s: SavedSession): void {
+  const same = loadSessions().filter((x) => x.code.toUpperCase() === s.code.toUpperCase());
+  const i = same.findIndex((x) => x.playerId === s.playerId);
+  if (i >= 0) same[i] = s;
+  else same.push(s);
+  writeSessions(same);
+}
+
+/** Esquece um perfil só (ele saiu da sala ou o servidor não o reconhece mais). */
+export function removeSession(playerId: string | null | undefined): void {
+  if (!playerId) return;
+  writeSessions(loadSessions().filter((x) => x.playerId !== playerId));
+}
+
+/** Esquece todas as sessões (saiu da sala de vez). */
 export function clearSession(): void {
-  try {
-    window.localStorage.removeItem(SESSION_KEY);
-  } catch {
-    /* ignorado */
-  }
+  writeSessions([]);
 }
 
 /** `?mock=1` liga o servidor falso; `?mock=0` desliga. Fica guardado na aba. */

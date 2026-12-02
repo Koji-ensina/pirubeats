@@ -29,6 +29,9 @@ npm run dev:web      # porta 3000
 
 Site na Vercel e servidor no Render, no plano gratuito: passo a passo em [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
+- Site: https://pirubeats.vercel.app
+- Servidor: https://cronobeat-server.onrender.com (conferir em `/health`)
+
 ## Testar nos celulares (mesmo Wi-Fi)
 
 No computador (Node 22+), com o computador e os celulares no mesmo Wi-Fi:
@@ -44,3 +47,7 @@ npm run celular
 O terminal mostra um endereço como `http://192.168.0.10:3000`. Abra esse endereço no celular do DJ (o que vai na caixa de som), crie a sala e os amigos entram pelo QR code. Se o celular não abrir a página, libere as portas 3000 e 2567 no firewall do computador (Windows e macOS perguntam na primeira vez). `Ctrl+C` para parar.
 
 Sem HTTPS, o navegador não deixa o site manter a tela ligada: no celular do DJ, desligue o bloqueio automático de tela durante a partida.
+
+## Dividir o celular (vários jogadores no mesmo aparelho)
+
+Na sala de espera, o botão **➕ Adicionar jogador neste celular** abre o formulário de apelido e avatar e coloca mais um jogador na sala. Cada perfil é um jogador normal para o servidor (uma conexão por perfil, até o limite de 12 jogadores). A barra **Quem está jogando neste celular** troca a tela entre os perfis; na vez de um deles (Carioquinha) aparece o aviso "Passe o celular para…", e nos modos simultâneos a barra mostra quem já respondeu. Se o DJ for um dos perfis, o som toca neste aparelho. Ao recarregar a página, todos os perfis voltam (sessões em `cronobeat.sessions`; a chave antiga `cronobeat.session` ainda é lida). Não está disponível no modo `?mock=1`.

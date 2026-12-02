@@ -10,29 +10,31 @@ interface Props {
   error: string | null;
   onSubmit(p: Profile): void;
   note?: string;
+  /** Mais um perfil no mesmo celular: não preenche nem grava o perfil do dono do aparelho. */
+  extra?: boolean;
 }
 
 /** Apelido + avatar. Sem cadastro: só fica guardado neste aparelho. */
-export function ProfileForm({ title, submitLabel, busy, error, onSubmit, note }: Props) {
+export function ProfileForm({ title, submitLabel, busy, error, onSubmit, note, extra = false }: Props) {
   const [nickname, setNickname] = useState("");
   const [avatar, setAvatar] = useState(AVATARS[0] as string);
 
   useEffect(() => {
-    const p = loadProfile();
+    const p = extra ? null : loadProfile();
     if (p) {
       setNickname(p.nickname);
       setAvatar(p.avatar);
     } else {
       setAvatar(AVATARS[Math.floor(Math.random() * AVATARS.length)] as string);
     }
-  }, []);
+  }, [extra]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const n = nickname.trim();
     if (!n) return;
     const profile = { nickname: n.slice(0, 14), avatar };
-    saveProfile(profile);
+    if (!extra) saveProfile(profile);
     onSubmit(profile);
   };
 
@@ -54,7 +56,7 @@ export function ProfileForm({ title, submitLabel, busy, error, onSubmit, note }:
         />
       </label>
       <fieldset className="field">
-        <legend className="field-label">Seu avatar</legend>
+        <legend className="field-label">Seu avatar (role para ver mais)</legend>
         <div className="avatar-grid" role="radiogroup" aria-label="Avatar">
           {AVATARS.map((a) => (
             <button

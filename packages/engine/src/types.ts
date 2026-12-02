@@ -108,6 +108,8 @@ export type EngineAction =
   /** Saiu de vez (saída voluntária ou prazo de reconexão vencido). */
   | { type: "leave"; playerId: string }
   | { type: "configure"; playerId: string; config: Partial<RoomConfig> }
+  /** DJ, só no lobby: passa o posto de DJ para outro jogador conectado. */
+  | { type: "passDj"; playerId: string; to: string }
   /** O servidor resolve o baralho (config.deckId) e passa as músicas. */
   | { type: "start"; playerId: string; songs: Song[] }
   | { type: "place"; playerId: string; slot: number }

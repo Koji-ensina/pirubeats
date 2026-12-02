@@ -23,6 +23,8 @@ export interface JoinOptions {
 export interface ClientMessages {
   /** DJ: muda configuração no lobby. */
   configure: Partial<RoomConfig>;
+  /** DJ, no lobby: passa o posto de DJ para outro jogador. */
+  passDj: { to: string };
   /** DJ: começa a partida (também é o toque que libera o áudio no celular dele). */
   start: Record<string, never>;
   /** Jogador da vez (classic) ou qualquer um (together): posição na linha do tempo, 0..timeline.length. */

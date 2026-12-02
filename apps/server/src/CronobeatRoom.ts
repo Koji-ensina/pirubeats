@@ -48,6 +48,7 @@ export interface Services {
 
 const CLIENT_MESSAGES: ClientMessageType[] = [
   "configure",
+  "passDj",
   "start",
   "place",
   "answerBeforeAfter",
@@ -229,11 +230,18 @@ export class CronobeatRoom extends Room {
           this.sendTo(client, "error", { code: "bad_request", message: `Baralho não encontrado: ${this.game.config.deckId}` });
           return;
         }
+        if (deck.available === false) {
+          this.sendTo(client, "error", { code: "bad_request", message: `O baralho "${deck.name}" tem poucas músicas (${deck.count}; o mínimo é ${deck.minSongs}). Escolha outro.` });
+          return;
+        }
         action = { type: "start", playerId, songs: deck.songs };
         break;
       }
       case "configure":
         action = { type: "configure", playerId, config: body as ClientMessages["configure"] };
+        break;
+      case "passDj":
+        action = { type: "passDj", playerId, to: String(body.to ?? "") };
         break;
       case "place":
         action = { type: "place", playerId, slot: body.slot as number };
