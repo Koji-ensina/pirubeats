@@ -1,4 +1,4 @@
-/** Gêneros de apresentação e os temas sorteados dentro de cada um. */
+/** Gêneros de apresentação: temas, viradas, provocações da plateia e histórias de exemplo. */
 
 export interface GenreOption {
   id: string;
@@ -6,19 +6,67 @@ export interface GenreOption {
   emoji: string;
 }
 
-export interface Genre extends GenreOption {
-  themes: string[];
+/** Um slide pronto (mesmos limites dos slides dos jogadores: título 40, frase 90). */
+export interface StorySlide {
+  title: string;
+  caption: string;
+  emoji: string;
 }
 
+/** História de exemplo: começa num tema e "vira" para outro assunto. */
+export interface Story {
+  /** kebab-case, único dentro do gênero. */
+  id: string;
+  title: string;
+  /** Assunto em que a história começa. */
+  theme: string;
+  /** Para onde ela vira, em uma frase (ex.: "de aracnídeos para o Homem-Aranha"). */
+  twist: string;
+  /** Roteiro: uma frase por slide (5 ou 6). */
+  beats: string[];
+  /** Os slides montados, na mesma quantidade e ordem de `beats`. */
+  slides: StorySlide[];
+}
+
+export interface Genre extends GenreOption {
+  /** Uma frase explicando o gênero para quem vai votar. */
+  blurb: string;
+  /** Assuntos iniciais sorteados para a rodada 1 (mínimo 20). */
+  themes: string[];
+  /** Ideias de virada para o botão "Me dá uma ideia" (mínimo 16). Frases curtas, no imperativo ou como pergunta. */
+  twists: string[];
+  /** Provocações que a plateia (e, depois, os espectadores fantasmas) mandam no chat. `{slide}` vira o título do slide (mínimo 12). */
+  prompts: string[];
+  /** Histórias de exemplo (mínimo 4). */
+  stories: Story[];
+}
+
+import documentario from "./content/documentario";
+import terror from "./content/terror";
+import startup from "./content/startup";
+import aula from "./content/aula";
+import fofoca from "./content/fofoca";
+import culinaria from "./content/culinaria";
+import esporte from "./content/esporte";
+import viagem from "./content/viagem";
+import teleshopping from "./content/teleshopping";
+import telejornal from "./content/telejornal";
+import reality from "./content/reality";
+import superheroi from "./content/superheroi";
+
 export const GENRES: Genre[] = [
-  { id: "documentario", name: "Documentário", emoji: "🎬", themes: ["Aracnídeos", "A vida das abelhas", "Pinguins", "O fundo do mar", "Dinossauros", "Vulcões", "Formigas", "Camaleões"] },
-  { id: "terror", name: "Terror", emoji: "👻", themes: ["A casa abandonada", "O elevador do 13º andar", "A boneca antiga", "O hotel vazio", "A estrada de madrugada", "O porão", "O espelho", "A floresta à noite"] },
-  { id: "startup", name: "Pitch de startup", emoji: "🚀", themes: ["Uber de guarda-chuva", "Netflix de receitas", "App para achar meia perdida", "Airbnb de sofá", "Tinder de pets", "Delivery de abraço", "Spotify de sons de chuva", "Academia de cochilo"] },
-  { id: "aula", name: "Aula de escola", emoji: "📚", themes: ["Revolução Francesa", "Sistema solar", "Fotossíntese", "Pirâmides do Egito", "Ciclo da água", "Tabela periódica", "Descobrimento do Brasil", "Teorema de Pitágoras"] },
-  { id: "fofoca", name: "Fofoca", emoji: "🗣️", themes: ["O vizinho do 302", "A festa de ontem", "O casamento surpresa", "O grupo da família", "O novo estagiário", "O cachorro da síndica", "O churrasco cancelado", "A reunião de condomínio"] },
-  { id: "culinaria", name: "Receita de cozinha", emoji: "🍳", themes: ["Bolo de cenoura", "Feijoada", "Brigadeiro", "Macarrão instantâneo gourmet", "Pão de queijo", "Pizza de abacaxi", "Churrasco", "Sushi"] },
-  { id: "esporte", name: "Narração de esporte", emoji: "⚽", themes: ["Final da Copa", "Corrida de tartarugas", "Campeonato de xadrez", "Vôlei de praia", "Maratona", "Luta de sumô", "Pesca esportiva", "Skate"] },
-  { id: "viagem", name: "Roteiro de viagem", emoji: "✈️", themes: ["Patagônia", "Japão", "Praias do Nordeste", "Egito", "Islândia", "Paris", "Amazônia", "Mochilão pela Europa"] },
+  documentario,
+  terror,
+  startup,
+  aula,
+  fofoca,
+  culinaria,
+  esporte,
+  viagem,
+  teleshopping,
+  telejornal,
+  reality,
+  superheroi,
 ];
 
 export function genreById(id: string): Genre | undefined {

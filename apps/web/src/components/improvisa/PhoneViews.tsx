@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { SLIDE_LIMITS, missingPlayers, type PublicPlayer, type PublicRoomState, type WritingTask } from "@cronobeat/improvisa";
+import { SLIDE_LIMITS, genreById, missingPlayers, type PublicPlayer, type PublicRoomState, type WritingTask } from "@cronobeat/improvisa";
 import { Avatar } from "@/components/Avatar";
 import type { ImprovisaConnection } from "@/lib/improvisa/connection";
 import { useCountdown } from "@/lib/improvisa/useCountdown";
@@ -85,6 +85,7 @@ export function PhoneGenreVote({ conn, state, me, clockOffset }: Props) {
               }}
             >
               <span aria-hidden="true">{g.emoji}</span> {g.name}
+              {genreById(g.id)?.blurb && <small className="imp-genre-blurb">{genreById(g.id)?.blurb}</small>}
             </button>
           </li>
         ))}
@@ -106,6 +107,13 @@ export function PhoneRoulette({ state }: Props) {
   );
 }
 
+const STEP_HINT: Record<WritingTask["step"], string> = {
+  open: "Escreva o primeiro slide do tema.",
+  continue: "Continue a história, aproximando-se aos poucos de outro assunto…",
+  pivot: "Tem que virar agora, mas com lógica (ou com uma falsa lógica bem convincente).",
+  close: "🏁 Último slide: feche a apresentação com uma surpresa!",
+};
+
 const EMOJIS = ["🕷️", "🦸", "🏝️", "🍕", "👻", "🚀", "🐧", "🎸", "🌋", "🧀", "🤖", "🦖", "⚽", "🧙", "🔥", "💡", "🐙", "🎂", "🌈", "🏰", "🛸", "🐶", "📚", "🎬"];
 
 export function PhoneWriting({ conn, state, task, clockOffset }: Props & { task: WritingTask | null }) {
@@ -114,9 +122,9 @@ export function PhoneWriting({ conn, state, task, clockOffset }: Props & { task:
   const [caption, setCaption] = useState("");
   const [emoji, setEmoji] = useState(EMOJIS[0] as string);
   const [sentRound, setSentRound] = useState(0);
+  const [idea, setIdea] = useState<string | null>(null);
   const owner = task ? who(state, task.deckOwnerId) : undefined;
   const sent = sentRound === w.round || !task;
-  const last = w.round === w.rounds;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -125,6 +133,15 @@ export function PhoneWriting({ conn, state, task, clockOffset }: Props & { task:
     setSentRound(w.round);
     setTitle("");
     setCaption("");
+    setIdea(null);
+  };
+
+  /** Sorteia uma ideia de virada do gênero (evita repetir a que já está na tela). */
+  const askIdea = () => {
+    const twists = genreById(task?.genre.id ?? "")?.twists ?? [];
+    if (!twists.length) return;
+    const options = twists.filter((t) => t !== idea);
+    setIdea(options[Math.floor(Math.random() * options.length)] ?? null);
   };
 
   return (
@@ -136,6 +153,7 @@ export function PhoneWriting({ conn, state, task, clockOffset }: Props & { task:
         <Timer endsAt={state.phaseEndsAt} clockOffset={clockOffset} />
       </div>
 
+      {w.lastCall && !sent && <p className="imp-banner">⏰ Última chamada! Entregue logo.</p>}
       {sent ? (
         <LookAtTv>
           <b>Slide entregue! ✅</b>
@@ -148,7 +166,7 @@ export function PhoneWriting({ conn, state, task, clockOffset }: Props & { task:
             <p>
               Você está fazendo um slide para a apresentação de <b>{owner?.avatar} {owner?.nickname}</b>. Segredo: ele ainda não sabe de nada!
             </p>
-            {task.theme ? (
+            {task.theme && (
               <p className="imp-prompt">
                 Comece falando de: <b>{task.theme}</b>
                 <br />
@@ -156,17 +174,31 @@ export function PhoneWriting({ conn, state, task, clockOffset }: Props & { task:
                   Gênero: {task.genre.emoji} {task.genre.name}
                 </small>
               </p>
-            ) : (
-              task.previous && (
-                <div className="imp-prev" aria-label="Slide anterior">
-                  <small>Slide anterior</small>
-                  <div className="imp-prev-emoji">{task.previous.emoji}</div>
-                  <b>{task.previous.title}</b>
-                  {task.previous.caption && <span>{task.previous.caption}</span>}
-                </div>
-              )
             )}
-            <p className="imp-hint">{last ? "🏁 Último slide: feche a história com uma surpresa!" : task.theme ? "Escreva o primeiro slide do tema." : "Continue a história… e de repente faça ela virar para outro assunto! 🌀"}</p>
+            {task.previous && (
+              <div className="imp-prev" aria-label="Slide anterior">
+                <small>Slide anterior</small>
+                <div className="imp-prev-emoji">{task.previous.emoji}</div>
+                <b>{task.previous.title}</b>
+                {task.previous.caption && <span>{task.previous.caption}</span>}
+              </div>
+            )}
+            {task.pivot && (
+              <p className="imp-prompt imp-prompt-pivot">
+                🌀 É a hora da virada! Leve a história até: <b>{task.pivot}</b>
+                <br />
+                <small>Faça uma ponte esperta com o slide anterior, sem pular de repente.</small>
+              </p>
+            )}
+            <p className="imp-hint">{STEP_HINT[task.step]}</p>
+            <button type="button" className="imp-btn imp-btn-idea" onClick={askIdea}>
+              💡 Me dá uma ideia
+            </button>
+            {idea && (
+              <p className="imp-idea" role="status">
+                {idea}
+              </p>
+            )}
             <label className="field">
               <span className="field-label">Título do slide</span>
               <input className="input" value={title} maxLength={SLIDE_LIMITS.title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Teias de aranha" autoComplete="off" />
@@ -185,6 +217,7 @@ export function PhoneWriting({ conn, state, task, clockOffset }: Props & { task:
                 ))}
               </div>
             </fieldset>
+            <p className="imp-hint">👀 O que você escrever aparece na TV para todo mundo. Mantenha leve!</p>
             <button className="imp-btn imp-btn-big" type="submit" disabled={!title.trim()}>
               Entregar slide
             </button>
@@ -225,16 +258,20 @@ export function PhoneIntro({ state, me }: Props) {
   );
 }
 
-export function PhonePresenting({ conn, state, me }: Props) {
+export function PhonePresenting({ conn, state, me, clockOffset }: Props) {
   const p = state.presentation!;
   const presenter = who(state, p.presenterId);
   const iVoted = !!me && p.skipVotes.includes(me.id);
+  const wait = useCountdown(p.canAdvanceAt, clockOffset);
+  const tooEarly = wait !== null && wait > 0;
   if (me?.id === p.presenterId) {
     return (
       <LookAtTv>
         <b>🎤 Apresente!</b>
         <br />
-        Olhe para a TV e fale sobre o slide. Peça “próximo!” ao assistente quando quiser avançar.
+        Olhe para a TV e fale sobre o slide: cada um dura {Math.round(p.slideMs / 1000)} segundos. Peça “próximo!” ao assistente quando quiser avançar.
+        <br />
+        Gênero: {state.genre?.emoji} {state.genre?.name} · slide {p.slideIndex + 1} de {p.slideCount}
       </LookAtTv>
     );
   }
@@ -244,7 +281,7 @@ export function PhonePresenting({ conn, state, me }: Props) {
         <section className="imp-card">
           <h2 className="imp-h2">🖱️ Você é o assistente</h2>
           <p className="imp-hint">Passe o slide quando {presenter?.nickname} pedir.</p>
-          <button className="imp-btn imp-btn-big imp-btn-go" onClick={() => conn.send("next", {})}>
+          <button className="imp-btn imp-btn-big imp-btn-go" disabled={tooEarly} onClick={() => conn.send("next", {})}>
             Próximo slide ▶
           </button>
           <p className="imp-hint">
@@ -255,7 +292,7 @@ export function PhonePresenting({ conn, state, me }: Props) {
       <section className="imp-card">
         <h2 className="imp-h2">👀 Plateia</h2>
         <p className="imp-hint">{presenter?.nickname} está apresentando. Olhe para a TV!</p>
-        <button className={`imp-btn imp-btn-big${iVoted ? " imp-btn-on" : ""}`} disabled={iVoted} onClick={() => conn.send("skip", {})}>
+        <button className={`imp-btn imp-btn-big${iVoted ? " imp-btn-on" : ""}`} disabled={iVoted || tooEarly} onClick={() => conn.send("skip", {})}>
           {iVoted ? "⏭ Voto enviado" : "⏭ Pular este slide"}
         </button>
         <p className="imp-hint" style={{ textAlign: "center" }}>

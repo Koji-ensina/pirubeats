@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { missingPlayers, type GenreOption, type PublicPlayer, type PublicRoomState } from "@cronobeat/improvisa";
+import { genreById, missingPlayers, type GenreOption, type PublicPlayer, type PublicRoomState } from "@cronobeat/improvisa";
 import { Avatar } from "@/components/Avatar";
 import { useCountdown } from "@/lib/improvisa/useCountdown";
 
@@ -88,6 +88,7 @@ function GenreCard({ g, votes, winner }: { g: GenreOption; votes?: number; winne
         {g.emoji}
       </span>
       <span className="tv-genre-name">{g.name}</span>
+      {genreById(g.id)?.blurb && <span className="tv-genre-blurb">{genreById(g.id)?.blurb}</span>}
       {votes !== undefined && <span className="tv-genre-votes">{votes === 1 ? "1 voto" : `${votes} votos`}</span>}
     </li>
   );
@@ -175,14 +176,14 @@ export function TvWriting({ state, clockOffset }: ViewProps) {
     <main className="tv-stage">
       <header className="tv-head">
         <h2 className="tv-title">
-          ✍️ Criando os slides <small>rodada {w.round} de {w.rounds}</small>
+          ✍️ Criando os slides <small>slide {w.round} de {w.rounds}</small>
         </h2>
         <Clock endsAt={state.phaseEndsAt} clockOffset={clockOffset} />
       </header>
       <p className="tv-sub">
         Gênero: <b>{state.genre?.emoji} {state.genre?.name}</b>. Cada um escreve, em segredo, um slide para a apresentação de outra pessoa, continuando o slide anterior.
       </p>
-      <p className="tv-sub">👀 Quem vai apresentar: não espie o celular dos outros!</p>
+      <p className="tv-sub">{w.lastCall ? "⏰ Última chamada: quem falta tem poucos segundos!" : "👀 Quem vai apresentar: não espie o celular dos outros!"}</p>
       <ul className="tv-people">
         {online.map((p) => (
           <Person key={p.id} p={p} mark={<span className={`tv-ready${w.submitted.includes(p.id) ? " tv-ready-on" : ""}`}>{w.submitted.includes(p.id) ? "✅ entregou" : "✏️ escrevendo…"}</span>} />
@@ -216,7 +217,23 @@ export function TvIntro({ state }: ViewProps) {
   );
 }
 
-export function TvPresenting({ state }: ViewProps) {
+/** Barra que esvazia até o slide passar sozinho. */
+function SlideTimer({ endsAt, ms, clockOffset }: { endsAt: number | null; ms: number; clockOffset: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 100);
+    return () => clearInterval(id);
+  }, []);
+  if (endsAt === null) return null;
+  const left = Math.max(0, Math.min(1, (endsAt - (now + clockOffset)) / ms));
+  return (
+    <div className="tv-timer" aria-hidden="true">
+      <div className={`tv-timer-bar${left < 0.25 ? " tv-timer-low" : ""}`} style={{ width: `${left * 100}%` }} />
+    </div>
+  );
+}
+
+export function TvPresenting({ state, clockOffset }: ViewProps) {
   const p = state.presentation!;
   const presenter = who(state, p.presenterId);
   const assistant = who(state, p.assistantId);
@@ -231,6 +248,7 @@ export function TvPresenting({ state }: ViewProps) {
         <h2 className="tv-slide-title">{slide?.title}</h2>
         {slide?.caption && <p className="tv-slide-caption">{slide.caption}</p>}
       </div>
+      <SlideTimer endsAt={p.slideEndsAt} ms={p.slideMs} clockOffset={clockOffset} />
       <footer className="tv-bar">
         <span>
           🎤 <b>{presenter?.nickname}</b>

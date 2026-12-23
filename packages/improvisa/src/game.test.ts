@@ -1,7 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { apply, createGame, currentTask, tick, toPublic, type Action, type Effect, type GameState } from "./game";
+import { GAME, apply, createGame, currentTask, deckFor, pivotRound, tick, toPublic, type Action, type Effect, type GameState } from "./game";
 
-const T = { genreVoteMs: 1000, rouletteMs: 1000, writingMs: 1000, introMs: 1000, presenterGraceMs: 500 };
+const T = {
+  genreVoteMs: 1000,
+  rouletteMs: 1000,
+  writingFirstMs: 1000,
+  writingMs: 1000,
+  lastCallMs: 300,
+  introMs: 1000,
+  slideMs: 1000,
+  minSlideMs: 100,
+  presenterGraceMs: 500,
+};
+
+/** Relógio de teste que só anda para a frente. */
+let clock = 1_000_000;
+const later = (ms = 500) => (clock += ms);
 
 /** Roda uma ação e exige que não dê erro. */
 function run(state: GameState, action: Action, now = 0): { state: GameState; effects: Effect[] } {
@@ -137,7 +151,7 @@ describe("gênero e roleta", () => {
 describe("criação dos slides em corrente", () => {
   it("cada um recebe uma tarefa para o deck de outra pessoa", () => {
     const s = toWriting(["Ana", "Beto", "Cris", "Dani"]);
-    expect(s.room.writing).toEqual({ round: 1, rounds: 3, submitted: [] });
+    expect(s.room.writing).toEqual({ round: 1, rounds: 5, submitted: [], lastCall: false });
     const owners = s.seats.map((id) => currentTask(s, id)!.deckOwnerId);
     for (const [i, id] of s.seats.entries()) expect(owners[i]).not.toBe(id);
     expect(new Set(owners).size).toBe(4); // cada deck recebe exatamente um autor por rodada
@@ -160,16 +174,63 @@ describe("criação dos slides em corrente", () => {
     }
   });
 
-  it("limita a 4 rodadas e cada deck recebe slides de autores diferentes", () => {
-    let s = toWriting(["A", "B", "C", "D", "E", "F", "G"]);
-    expect(s.room.writing?.rounds).toBe(4);
-    for (let r = 1; r <= 4; r++) s = submitAll(s, `R${r}`);
-    expect(s.room.phase).toBe("intro");
-    for (const deck of s.decks) {
-      expect(deck.slides).toHaveLength(4);
-      expect(new Set(deck.slides.map((x) => x.authorId)).size).toBe(4);
-      expect(deck.slides.map((x) => x.authorId)).not.toContain(deck.ownerId);
+  it("todo deck tem 5 slides, mesmo com poucos jogadores, e ninguém escreve no próprio deck", () => {
+    for (const names of [["A", "B", "C"], ["A", "B", "C", "D"], ["A", "B", "C", "D", "E", "F", "G"]]) {
+      let s = toWriting(names);
+      expect(s.room.writing?.rounds).toBe(GAME.rounds);
+      for (let r = 1; r <= GAME.rounds; r++) s = submitAll(s, `R${r}`);
+      expect(s.room.phase).toBe("intro");
+      for (const deck of s.decks) {
+        expect(deck.slides).toHaveLength(GAME.rounds);
+        const authors = deck.slides.map((x) => x.authorId);
+        expect(authors).not.toContain(deck.ownerId);
+        for (let i = 1; i < authors.length; i++) expect(authors[i]).not.toBe(authors[i - 1]); // nunca o mesmo autor em sequência
+      }
     }
+  });
+
+  it("deckFor: ninguém escreve no próprio deck e cada deck recebe um autor por rodada", () => {
+    for (const n of [3, 4, 7, 12]) {
+      for (let r = 1; r <= 5; r++) {
+        const targets = Array.from({ length: n }, (_, a) => deckFor(a, r, n));
+        expect(new Set(targets).size).toBe(n);
+        targets.forEach((d, a) => expect(d).not.toBe(a));
+      }
+    }
+  });
+
+  it("a história pede a virada na rodada certa e o destino só chega ao autor dela", () => {
+    let s = toWriting(["Ana", "Beto", "Cris", "Dani"]);
+    const pr = pivotRound(GAME.rounds);
+    expect(pr).toBe(4);
+    const steps: string[] = [];
+    for (let r = 1; r <= GAME.rounds; r++) {
+      const task = currentTask(s, "p0")!;
+      steps.push(task.step);
+      if (r === pr) {
+        const deck = s.decks.find((d) => d.ownerId === task.deckOwnerId)!;
+        expect(task.pivot).toBe(deck.pivot);
+      } else {
+        expect(task.pivot).toBeNull();
+      }
+      // o destino nunca aparece no estado público
+      for (const d of s.decks) expect(JSON.stringify(toPublic(s))).not.toContain(d.pivot);
+      s = submitAll(s, `R${r}`);
+    }
+    expect(steps).toEqual(["open", "continue", "continue", "pivot", "close"]);
+  });
+
+  it("última chamada: quando 80% entregam, o resto tem só mais alguns segundos", () => {
+    let s = toWriting(["A", "B", "C", "D", "E"]);
+    const original = s.room.phaseEndsAt!;
+    for (const id of ["p0", "p1", "p2"]) s = run(s, { type: "submit", playerId: id, title: "x", caption: "", emoji: "🙂" }, 5100).state;
+    expect(s.room.writing?.lastCall).toBe(false);
+    s = run(s, { type: "submit", playerId: "p3", title: "x", caption: "", emoji: "🙂" }, 5200).state;
+    expect(s.room.writing?.lastCall).toBe(true);
+    expect(s.room.phaseEndsAt).toBe(5200 + T.lastCallMs);
+    expect(s.room.phaseEndsAt!).toBeLessThan(original);
+    s = tick(s, 5200 + T.lastCallMs + 1).state;
+    expect(s.room.writing?.round).toBe(2);
   });
 
   it("slides ainda não mostrados nunca aparecem no estado público", () => {
@@ -192,19 +253,20 @@ describe("criação dos slides em corrente", () => {
   it("o prazo preenche quem não entregou com um slide em branco", () => {
     let s = toWriting(["Ana", "Beto", "Cris"]);
     s = run(s, { type: "submit", playerId: "p0", title: "Só eu", caption: "", emoji: "🙂" }).state;
-    s = tick(s, 5000 + T.writingMs + 1).state;
+    s = tick(s, 5000 + T.writingFirstMs + 1).state;
     expect(s.room.writing?.round).toBe(2);
     const all = s.decks.flatMap((d) => d.slides);
-    expect(all.filter((x) => x.title === "…")).toHaveLength(2);
+    expect(all).toHaveLength(3);
+    expect(all.filter((x) => x.authorId !== "p0" && x.emoji !== "🙂")).toHaveLength(2); // curingas no lugar de quem não entregou
   });
 
   it("quem cai não trava a rodada e volta com a tarefa de novo", () => {
     let s = toWriting(["Ana", "Beto", "Cris"]);
-    s = run(s, { type: "disconnect", playerId: "p2" }, 6000).state;
-    s = run(s, { type: "submit", playerId: "p0", title: "a", caption: "", emoji: "🙂" }, 6100).state;
-    s = run(s, { type: "submit", playerId: "p1", title: "b", caption: "", emoji: "🙂" }, 6200).state;
+    s = run(s, { type: "disconnect", playerId: "p2" }, 5050).state;
+    s = run(s, { type: "submit", playerId: "p0", title: "a", caption: "", emoji: "🙂" }, 5100).state;
+    s = run(s, { type: "submit", playerId: "p1", title: "b", caption: "", emoji: "🙂" }, 5200).state;
     expect(s.room.writing?.round).toBe(2);
-    const back = run(s, { type: "reconnect", playerId: "p2" }, 6300);
+    const back = run(s, { type: "reconnect", playerId: "p2" }, 5300);
     expect(back.effects).toContainEqual({ type: "task", to: "p2", task: currentTask(back.state, "p2") });
     expect(currentTask(back.state, "p2")).not.toBeNull();
   });
@@ -214,56 +276,76 @@ describe("criação dos slides em corrente", () => {
 function playDeck(s: GameState): GameState {
   const count = s.room.presentation!.slideCount;
   const assistant = s.room.presentation!.assistantId;
-  for (let i = 0; i < count; i++) s = run(s, { type: "next", playerId: assistant }).state;
+  for (let i = 0; i < count; i++) s = run(s, { type: "next", playerId: assistant }, later(200)).state;
   return s;
+}
+
+/** Fecha a abertura e deixa a próxima apresentação mostrando o primeiro slide. */
+function openSlides(s: GameState): GameState {
+  return tick(s, later(T.introMs + 10)).state;
 }
 
 describe("apresentação", () => {
   function toPresenting(names: string[]): GameState {
     let s = toWriting(names);
-    const rounds = s.room.writing!.rounds;
-    for (let r = 1; r <= rounds; r++) s = submitAll(s, `R${r}`);
+    for (let r = 1; r <= GAME.rounds; r++) s = submitAll(s, `R${r}`);
     expect(s.room.phase).toBe("intro");
-    return tick(s, 1e6).state;
+    return openSlides(s);
   }
 
   it("sorteia ordem, apresentador (dono do deck) e assistente (outra pessoa)", () => {
     let s = toWriting(["Ana", "Beto", "Cris", "Dani"]);
-    for (let r = 1; r <= 3; r++) s = submitAll(s, `R${r}`);
+    for (let r = 1; r <= GAME.rounds; r++) s = submitAll(s, `R${r}`);
     expect(s.room.order).toHaveLength(4);
     expect(new Set(s.room.order).size).toBe(4);
     const p = s.room.presentation!;
     expect(p.presenterId).toBe(s.room.order[0]);
     expect(p.assistantId).not.toBe(p.presenterId);
     expect(p.slide).toBeNull();
-    s = tick(s, 1e6).state;
+    s = openSlides(s);
     expect(s.room.phase).toBe("presenting");
     expect(s.room.presentation?.slide?.title).toMatch(/^R1 de /);
+    expect(s.room.presentation?.slideCount).toBe(5);
   });
 
-  it("só o assistente passa os slides, um de cada vez", () => {
+  it("só o assistente passa os slides, e só depois do tempo mínimo", () => {
     let s = toPresenting(["Ana", "Beto", "Cris"]);
     const p = s.room.presentation!;
-    expect(apply(s, { type: "next", playerId: p.presenterId }, 0).error?.code).toBe("not_allowed");
-    s = run(s, { type: "next", playerId: p.assistantId }).state;
+    expect(apply(s, { type: "next", playerId: p.presenterId }, p.canAdvanceAt! + 10).error?.code).toBe("not_allowed");
+    expect(apply(s, { type: "next", playerId: p.assistantId }, p.canAdvanceAt! - 1).error?.code).toBe("not_allowed"); // cedo demais
+    s = run(s, { type: "next", playerId: p.assistantId }, later(200)).state;
     expect(s.room.presentation?.slideIndex).toBe(1);
     expect(s.room.presentation?.slide?.title).toMatch(/^R2 de /);
     // nada além do slide atual no estado público
     expect(JSON.stringify(toPublic(s))).not.toContain("R3 de");
   });
 
+  it("o slide avança sozinho quando o tempo acaba, e o último slide encerra a apresentação", () => {
+    let s = toPresenting(["Ana", "Beto", "Cris"]);
+    const ends = s.room.presentation!.slideEndsAt!;
+    expect(s.room.phaseEndsAt).toBe(ends);
+    expect(tick(s, ends - 1).state).toBe(s);
+    s = tick(s, ends + 1).state;
+    expect(s.room.presentation?.slideIndex).toBe(1);
+    expect(s.room.presentation?.slideEndsAt).toBe(ends + 1 + T.slideMs);
+    for (let i = 2; i <= 5; i++) s = tick(s, s.room.presentation!.slideEndsAt! + 1).state;
+    expect(s.room.phase).toBe("intro");
+    expect(s.room.presentation?.deckIndex).toBe(1);
+  });
+
   it("a plateia pula por maioria simples; o apresentador não vota", () => {
     let s = toPresenting(["Ana", "Beto", "Cris", "Dani", "Edu"]);
     const p = s.room.presentation!;
     expect(p.skipNeeded).toBe(3); // 4 votantes → maioria = 3
-    expect(apply(s, { type: "skip", playerId: p.presenterId }, 0).error?.code).toBe("not_allowed");
+    const t = later(200);
+    expect(apply(s, { type: "skip", playerId: p.presenterId }, t).error?.code).toBe("not_allowed");
     const voters = s.seats.filter((id) => id !== p.presenterId);
-    s = run(s, { type: "skip", playerId: voters[0]! }).state;
-    s = run(s, { type: "skip", playerId: voters[0]! }).state; // repetir não conta duas vezes
-    s = run(s, { type: "skip", playerId: voters[1]! }).state;
+    s = run(s, { type: "skip", playerId: voters[0]! }, t).state;
+    s = run(s, { type: "skip", playerId: voters[0]! }, t).state; // repetir não conta duas vezes
+    s = run(s, { type: "skip", playerId: voters[1]! }, t).state;
     expect(s.room.presentation?.slideIndex).toBe(0);
     expect(s.room.presentation?.skipVotes).toHaveLength(2);
-    s = run(s, { type: "skip", playerId: voters[2]! }).state;
+    s = run(s, { type: "skip", playerId: voters[2]! }, t).state;
     expect(s.room.presentation?.slideIndex).toBe(1);
     expect(s.room.presentation?.skipVotes).toEqual([]);
   });
@@ -277,24 +359,33 @@ describe("apresentação", () => {
       s = playDeck(s);
       if (deck < 2) {
         expect(s.room.phase).toBe("intro");
-        s = tick(s, 1e6 + deck * 1e6 + 1e6).state;
+        s = openSlides(s);
       }
     }
     expect(s.room.phase).toBe("ended");
     expect(new Set(presenters).size).toBe(3);
   });
 
+  it("no máximo 6 apresentações por partida", () => {
+    let s = toWriting(["A", "B", "C", "D", "E", "F", "G", "H"]);
+    for (let r = 1; r <= GAME.rounds; r++) s = submitAll(s, `R${r}`);
+    expect(s.room.order).toHaveLength(GAME.maxPresentations);
+    expect(s.room.presentation?.decks).toBe(GAME.maxPresentations);
+  });
+
   it("apresentador que some por muito tempo perde a vez; assistente que some é sorteado de novo", () => {
     let s = toPresenting(["Ana", "Beto", "Cris", "Dani"]);
     const first = s.room.presentation!;
-    s = run(s, { type: "disconnect", playerId: first.assistantId }, 2e6).state;
-    s = tick(s, 2e6 + 10).state;
+    const t0 = later(100);
+    s = run(s, { type: "disconnect", playerId: first.assistantId }, t0).state;
+    s = tick(s, t0 + 10).state;
     expect(s.room.presentation!.assistantId).not.toBe(first.assistantId);
     expect(s.room.presentation!.deckIndex).toBe(0);
 
-    s = run(s, { type: "disconnect", playerId: first.presenterId }, 3e6).state;
-    expect(tick(s, 3e6 + 100).state.room.presentation!.deckIndex).toBe(0); // ainda dentro da tolerância
-    s = tick(s, 3e6 + T.presenterGraceMs + 1).state;
+    const t1 = later(100);
+    s = run(s, { type: "disconnect", playerId: first.presenterId }, t1).state;
+    expect(tick(s, t1 + 100).state.room.presentation!.deckIndex).toBe(0); // ainda dentro da tolerância
+    s = tick(s, t1 + T.presenterGraceMs + 1).state;
     expect(s.room.presentation!.deckIndex).toBe(1);
     expect(s.room.presentation!.presenterId).not.toBe(first.presenterId);
   });
@@ -303,7 +394,7 @@ describe("apresentação", () => {
     let s = toPresenting(["Ana", "Beto", "Cris"]);
     for (let deck = 0; deck < 3; deck++) {
       s = playDeck(s);
-      if (deck < 2) s = tick(s, (deck + 2) * 1e7).state;
+      if (deck < 2) s = openSlides(s);
     }
     expect(s.room.phase).toBe("ended");
     s = run(s, { type: "restart", playerId: "p1" }).state;
@@ -311,5 +402,16 @@ describe("apresentação", () => {
     expect(s.room.players).toHaveLength(3);
     expect(s.room.genre).toBeNull();
     expect(s.room.order).toEqual([]);
+  });
+});
+
+describe("moderação", () => {
+  it("recusa apelido com palavrão e mascara palavrão nos slides", () => {
+    const s = lobby(["Ana"]);
+    expect(apply(s, { type: "join", playerId: "x", nickname: "Seu P0rra", avatar: "🦊" }, 0).error?.code).toBe("nickname_invalid");
+    let w = toWriting(["Ana", "Beto", "Cris"]);
+    w = run(w, { type: "submit", playerId: "p0", title: "Que merda é essa", caption: "vai se foder", emoji: "🙂" }).state;
+    expect(w.submissions.p0!.title).toBe("Que m**** é essa");
+    expect(w.submissions.p0!.caption).not.toMatch(/foder/);
   });
 });

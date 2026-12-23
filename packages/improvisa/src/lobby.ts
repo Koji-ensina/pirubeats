@@ -1,3 +1,4 @@
+import { hasBadWords } from "./moderation";
 import { LIMITS, type ErrorCode, type GameMode, type PublicPlayer, type PublicRoomState } from "./types";
 
 /** Funções puras do lobby: recebem um estado e devolvem outro (nunca alteram o original). */
@@ -38,6 +39,7 @@ export type JoinResult = { ok: true; state: PublicRoomState } | { ok: false; cod
 export function addPlayer(state: PublicRoomState, player: { id: string; nickname: unknown; avatar: unknown }): JoinResult {
   const nickname = cleanNickname(player.nickname);
   if (!nickname) return { ok: false, code: "nickname_invalid", message: "Escolha um apelido." };
+  if (hasBadWords(nickname)) return { ok: false, code: "nickname_invalid", message: "Esse apelido não pode. Escolha outro." };
   if (state.phase !== "lobby") return { ok: false, code: "game_started", message: "A partida já começou. Espere a próxima." };
   if (state.players.length >= state.maxPlayers) {
     return { ok: false, code: "room_full", message: `A sala já tem ${state.maxPlayers} jogadores.` };

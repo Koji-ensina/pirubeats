@@ -161,10 +161,10 @@ a.imp-mode:active { transform: translateY(5px); box-shadow: 0 3px 0 var(--imp-in
 
 /* slide em tela cheia */
 .tv-show { min-height: 100dvh; display: flex; flex-direction: column; background: var(--imp-paper); color: var(--imp-ink); }
-.tv-slide { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(12px, 2.4vw, 40px); text-align: center; padding: 4vw; animation: imp-slide-in 0.45s ease-out; }
-.tv-slide-emoji { font-size: clamp(6rem, 22vw, 20rem); line-height: 1; }
-.tv-slide-title { font-family: var(--display); font-size: clamp(2.4rem, 7vw, 7.5rem); line-height: 1.05; letter-spacing: -0.02em; max-width: 18ch; }
-.tv-slide-caption { font-size: clamp(1.3rem, 3vw, 3.2rem); max-width: 34ch; color: #5b4668; }
+.tv-slide { flex: 1; min-height: 0; padding-inline: 5vw; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(12px, 2.4vw, 40px); text-align: center; padding: 4vw; animation: imp-slide-in 0.45s ease-out; }
+.tv-slide-emoji { font-size: clamp(5rem, min(20vw, 30vh), 20rem); line-height: 1; }
+.tv-slide-title { font-family: var(--display); font-size: clamp(2rem, min(7vw, 11vh), 7.5rem); line-height: 1.05; letter-spacing: -0.02em; max-width: 18ch; }
+.tv-slide-caption { font-size: clamp(1.2rem, min(3vw, 5vh), 3.2rem); max-width: 34ch; color: #4a3558; }
 @keyframes imp-slide-in { from { opacity: 0; transform: translateX(6%); } }
 .tv-bar { display: flex; flex-wrap: wrap; gap: 8px 28px; justify-content: space-between; align-items: center; background: var(--imp-ink); color: #fff; padding: 12px clamp(16px, 3vw, 48px); font-size: clamp(0.95rem, 1.6vw, 1.7rem); }
 .tv-skip { background: var(--imp-gold); color: var(--imp-ink); font-weight: 900; padding: 2px 16px; border-radius: 999px; }
@@ -188,3 +188,27 @@ a.imp-mode:active { transform: translateY(5px); box-shadow: 0 3px 0 var(--imp-in
 .imp-emoji-on { border-color: var(--imp-gold); background: rgba(255, 194, 61, 0.25); }
 .imp .field-label { color: #e9d9ff; }
 .imp .imp-card p { margin: 0; }
+
+/* ---------- ideias, gêneros e galeria ---------- */
+.imp-btn-idea { background: #ffe9a8; min-height: 44px; padding: 6px 16px; box-shadow: 0 4px 0 var(--imp-ink); align-self: flex-start; }
+.imp-idea { background: #fff3c4; color: var(--imp-ink); border-radius: 14px; padding: 10px 14px; font-weight: 700; animation: imp-in 0.3s ease-out; }
+.imp-genre small, .imp-genre-blurb { display: block; font-weight: 600; font-size: 0.82rem; opacity: 0.75; margin-top: 2px; }
+.tv-genre-blurb { font-size: clamp(0.8rem, 1.2vw, 1.3rem); opacity: 0.75; line-height: 1.25; }
+.imp-gallery-genre { display: flex; flex-direction: column; gap: 14px; }
+.imp-gallery-genre > header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.imp-gallery-genre h2 { font-family: var(--display); font-size: 1.8rem; }
+.imp-story { background: rgba(255, 255, 255, 0.07); border: 2px solid rgba(255, 255, 255, 0.14); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.imp-story h3 { font-size: 1.15rem; }
+.imp-story-twist { color: var(--imp-gold); font-weight: 800; }
+.imp-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x proximity; }
+.imp-mini { flex: none; width: 168px; aspect-ratio: 16 / 10; scroll-snap-align: start; background: var(--imp-paper); color: var(--imp-ink); border: 3px solid var(--imp-ink); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px; text-align: center; line-height: 1.15; }
+.imp-mini-emoji { font-size: 1.9rem; line-height: 1; }
+.imp-mini b { font-size: 0.9rem; }
+.imp-mini span { font-size: 0.68rem; opacity: 0.75; }
+.imp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.imp-chip { background: rgba(255, 255, 255, 0.1); border-radius: 999px; padding: 3px 12px; font-size: 0.85rem; }
+
+.tv-timer { height: 10px; background: #e6d9c2; }
+.tv-timer-bar { height: 100%; background: var(--imp-coral); transition: width 0.1s linear; }
+.tv-timer-low { background: #ff4d6d; }
+.imp-prompt-pivot { background: #ff8a6a; }

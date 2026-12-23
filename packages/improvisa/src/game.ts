@@ -1,5 +1,7 @@
 import { addPlayer, createRoomState, removePlayer, setPlayerConnected, setTvConnected } from "./lobby";
 import { GENRES, genreById, toOption, type Genre } from "./genres";
+import { maskBadWords } from "./moderation";
+import { PIVOTS } from "./pivots";
 import { SLIDE_LIMITS, type ErrorCode, type GameMode, type PublicRoomState, type Slide, type WritingTask } from "./types";
 
 /**
@@ -14,28 +16,61 @@ import { SLIDE_LIMITS, type ErrorCode, type GameMode, type PublicRoomState, type
 export interface Timings {
   genreVoteMs: number;
   rouletteMs: number;
+  /** Rodada 1 (precisa ler o tema e pensar). */
+  writingFirstMs: number;
+  /** Demais rodadas. */
   writingMs: number;
+  /** Quando a maioria já entregou, o resto tem só mais este tempo. */
+  lastCallMs: number;
   introMs: number;
+  /** Tempo de cada slide na TV; passado esse prazo o slide avança sozinho. */
+  slideMs: number;
+  /** O assistente (e a plateia) só pode adiantar o slide depois deste tempo. */
+  minSlideMs: number;
   /** Quanto tempo o apresentador pode ficar sem conexão antes de pularmos a vez dele. */
   presenterGraceMs: number;
 }
 
 export const DEFAULT_TIMINGS: Timings = {
-  genreVoteMs: 20_000,
-  rouletteMs: 7_000,
-  writingMs: 60_000,
-  introMs: 7_000,
+  genreVoteMs: 15_000,
+  rouletteMs: 5_000,
+  writingFirstMs: 60_000,
+  writingMs: 45_000,
+  lastCallMs: 10_000,
+  introMs: 5_000,
+  slideMs: 20_000,
+  minSlideMs: 4_000,
   presenterGraceMs: 20_000,
 };
 
 export const GAME = {
   genreOptions: 5,
-  maxRounds: 4,
+  /** Slides por apresentação (= rodadas de criação), com qualquer número de jogadores. */
+  rounds: 5,
+  /** Teto de apresentações por partida, para ninguém esperar uma eternidade. */
+  maxPresentations: 6,
+  /** Fração das entregas que dispara a "última chamada" da rodada. */
+  lastCallShare: 0.8,
 } as const;
+
+/** Em qual rodada a história precisa virar para o destino sorteado (a penúltima, para dar tempo de fechar). */
+export function pivotRound(rounds: number): number {
+  return Math.max(2, Math.min(rounds, Math.ceil(rounds / 2) + 1));
+}
+
+/**
+ * Deck para o qual o jogador de posição `a` escreve na rodada `round` (1...) com `n` jogadores.
+ * Nunca é o próprio deck, e em cada rodada cada deck recebe exatamente um autor.
+ */
+export function deckFor(a: number, round: number, n: number): number {
+  return (a + 1 + ((round - 1) % (n - 1))) % n;
+}
 
 interface Deck {
   ownerId: string;
   theme: string;
+  /** Destino da virada, sorteado por apresentação (só vai ao autor da rodada da virada). */
+  pivot: string;
   slides: Slide[];
 }
 
@@ -147,13 +182,17 @@ export function currentTask(state: GameState, playerId: string): WritingTask | n
   if (state.room.phase !== "writing" || !w || !genre || state.room.phaseEndsAt === null) return null;
   const a = state.seats.indexOf(playerId);
   if (a < 0 || state.submissions[playerId]) return null;
-  const deck = state.decks[(a + w.round) % state.seats.length];
+  const deck = state.decks[deckFor(a, w.round, state.seats.length)];
   if (!deck) return null;
+  const pr = pivotRound(w.rounds);
+  const step = w.round === 1 ? "open" : w.round === pr ? "pivot" : w.round === w.rounds ? "close" : "continue";
   return {
     round: w.round,
     rounds: w.rounds,
+    step,
     deckOwnerId: deck.ownerId,
     theme: w.round === 1 ? deck.theme : null,
+    pivot: step === "pivot" ? deck.pivot : null,
     previous: w.round > 1 ? (deck.slides[w.round - 2] ?? null) : null,
     genre,
     endsAt: state.room.phaseEndsAt,
@@ -198,20 +237,36 @@ function startWriting(s: GameState, now: number, fx: Effect[]): void {
   const genre = genreById(s.room.genre?.id ?? "") as Genre;
   const n = s.seats.length;
   const themes = shuffle(s, genre.themes);
-  s.decks = s.seats.map((ownerId, i) => ({ ownerId, theme: themes[i % themes.length] as string, slides: [] }));
-  beginRound(s, 1, Math.min(n - 1, GAME.maxRounds), now, fx);
+  const pivots = shuffle(s, PIVOTS);
+  s.decks = s.seats.map((ownerId, i) => ({
+    ownerId,
+    theme: themes[i % themes.length] as string,
+    pivot: pivots[i % pivots.length] as string,
+    slides: [],
+  }));
+  beginRound(s, 1, GAME.rounds, now, fx);
 }
 
 function beginRound(s: GameState, round: number, rounds: number, now: number, fx: Effect[]): void {
   s.submissions = {};
   s.room.phase = "writing";
-  s.room.writing = { round, rounds, submitted: [] };
-  s.room.phaseEndsAt = now + s.timings.writingMs;
+  s.room.writing = { round, rounds, submitted: [], lastCall: false };
+  s.room.phaseEndsAt = now + (round === 1 ? s.timings.writingFirstMs : s.timings.writingMs);
   for (const id of connectedIds(s)) fx.push({ type: "task", to: id, task: currentTask(s, id) });
 }
 
-function placeholder(authorId: string): Slide {
-  return { title: "…", caption: "(ficou sem ideia)", emoji: "🤷", authorId };
+const FILLERS: Omit<Slide, "authorId">[] = [
+  { title: "Slide misterioso", caption: "O autor sumiu. Improvise do jeito que der!", emoji: "🕵️" },
+  { title: "Intervalo para o cafezinho", caption: "Mas a história continua depois dele.", emoji: "☕" },
+  { title: "Aqui deveria ter um slide", caption: "Faça de conta que ele era incrível.", emoji: "🫥" },
+  { title: "Plot twist!", caption: "Ninguém esperava. Nem o autor.", emoji: "🌪️" },
+  { title: "Para ser continuado…", caption: "O Wi-Fi do autor caiu.", emoji: "📶" },
+];
+
+/** Slide-curinga para quem não entregou (sorteado de forma estável pelo autor e pelo tamanho do deck). */
+function placeholder(authorId: string, salt: number): Slide {
+  const f = FILLERS[(authorId.length + salt) % FILLERS.length] as Omit<Slide, "authorId">;
+  return { ...f, authorId };
 }
 
 function endRound(s: GameState, now: number, fx: Effect[]): void {
@@ -219,8 +274,8 @@ function endRound(s: GameState, now: number, fx: Effect[]): void {
   if (!w) return;
   const n = s.seats.length;
   s.seats.forEach((id, a) => {
-    const deck = s.decks[(a + w.round) % n] as Deck;
-    deck.slides[w.round - 1] = s.submissions[id] ?? placeholder(id);
+    const deck = s.decks[deckFor(a, w.round, n)] as Deck;
+    deck.slides[w.round - 1] = s.submissions[id] ?? placeholder(id, a + w.round);
   });
   for (const id of s.seats) fx.push({ type: "task", to: id, task: null });
   if (w.round < w.rounds) {
@@ -230,7 +285,7 @@ function endRound(s: GameState, now: number, fx: Effect[]): void {
   s.deckOrder = shuffle(
     s,
     s.seats.map((_, i) => i),
-  );
+  ).slice(0, GAME.maxPresentations);
   s.room.order = s.deckOrder.map((i) => s.seats[i] as string);
   s.room.writing = null;
   beginIntro(s, 0, now);
@@ -244,25 +299,42 @@ function beginIntro(s: GameState, index: number, now: number): void {
   s.room.phaseEndsAt = now + s.timings.introMs;
   s.room.presentation = {
     deckIndex: index,
-    decks: s.seats.length,
+    decks: s.deckOrder.length,
     presenterId: deck.ownerId,
     assistantId: assistant,
     slideIndex: 0,
     slideCount: deck.slides.length,
     slide: null,
+    slideMs: s.timings.slideMs,
+    slideEndsAt: null,
+    canAdvanceAt: null,
     skipVotes: [],
     skipNeeded: 0,
   };
   s.room.presentation.skipNeeded = skipNeeded(s);
 }
 
-function startSlides(s: GameState): void {
+/** Mostra o slide `index` da apresentação em curso e arma o relógio dele. */
+function showSlide(s: GameState, index: number, now: number): void {
   const p = s.room.presentation;
   if (!p) return;
   const deck = s.decks[s.deckOrder[p.deckIndex] as number] as Deck;
+  const endsAt = now + s.timings.slideMs;
   s.room.phase = "presenting";
-  s.room.phaseEndsAt = null;
-  s.room.presentation = { ...p, slideIndex: 0, slide: deck.slides[0] ?? null, skipVotes: [], skipNeeded: skipNeeded(s) };
+  s.room.phaseEndsAt = endsAt;
+  s.room.presentation = {
+    ...p,
+    slideIndex: index,
+    slide: deck.slides[index] ?? null,
+    slideEndsAt: endsAt,
+    canAdvanceAt: now + s.timings.minSlideMs,
+    skipVotes: [],
+    skipNeeded: skipNeeded(s),
+  };
+}
+
+function startSlides(s: GameState, now: number): void {
+  showSlide(s, 0, now);
 }
 
 function advanceSlide(s: GameState, now: number): void {
@@ -271,7 +343,7 @@ function advanceSlide(s: GameState, now: number): void {
   const deck = s.decks[s.deckOrder[p.deckIndex] as number] as Deck;
   const next = p.slideIndex + 1;
   if (next < deck.slides.length) {
-    s.room.presentation = { ...p, slideIndex: next, slide: deck.slides[next] ?? null, skipVotes: [], skipNeeded: skipNeeded(s) };
+    showSlide(s, next, now);
     return;
   }
   finishDeck(s, now);
@@ -310,12 +382,14 @@ function backToLobby(s: GameState): void {
 }
 
 function cleanText(raw: unknown, max: number): string {
-  return (typeof raw === "string" ? raw : "")
-    .replace(/[\u0000-\u001f\u007f]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, max)
-    .trim();
+  return maskBadWords(
+    (typeof raw === "string" ? raw : "")
+      .replace(/[\u0000-\u001f\u007f]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, max)
+      .trim(),
+  );
 }
 
 function cleanEmoji(raw: unknown): string {
@@ -346,6 +420,17 @@ function refreshAfterPresenceChange(s: GameState, now: number, fx: Effect[]): vo
     default:
       break;
   }
+}
+
+/** Quando a maioria já entregou, o resto tem só mais alguns segundos (ninguém espera o mais lento). */
+function maybeLastCall(s: GameState, now: number): void {
+  const w = s.room.writing;
+  if (!w || w.lastCall || s.room.phaseEndsAt === null) return;
+  const online = connectedIds(s).length;
+  const done = Object.keys(s.submissions).length;
+  if (online < 3 || done < Math.ceil(online * GAME.lastCallShare)) return;
+  s.room.writing = { ...w, lastCall: true };
+  s.room.phaseEndsAt = Math.min(s.room.phaseEndsAt, now + s.timings.lastCallMs);
 }
 
 const allVoted = (s: GameState): boolean => connectedIds(s).every((id) => id in s.votes);
@@ -434,6 +519,7 @@ export function apply(state: GameState, action: Action, now: number): Result {
       if (s.room.writing) s.room.writing = { ...s.room.writing, submitted: Object.keys(s.submissions) };
       fx.push({ type: "task", to: action.playerId, task: null });
       if (allSubmitted(s)) endRound(s, now, fx);
+      else maybeLastCall(s, now);
       break;
     }
 
@@ -441,6 +527,7 @@ export function apply(state: GameState, action: Action, now: number): Result {
       const p = s.room.presentation;
       if (phase !== "presenting" || !p) return fail(state, "not_allowed", "Não há slide para passar agora.");
       if (action.playerId !== p.assistantId) return fail(state, "not_allowed", "Só o assistente passa os slides.");
+      if (p.canAdvanceAt !== null && now < p.canAdvanceAt) return fail(state, "not_allowed", "Calma, deixe o slide aparecer um pouco.");
       advanceSlide(s, now);
       break;
     }
@@ -450,6 +537,7 @@ export function apply(state: GameState, action: Action, now: number): Result {
       if (phase !== "presenting" || !p) return fail(state, "not_allowed", "Não há slide para pular agora.");
       if (action.playerId === p.presenterId) return fail(state, "not_allowed", "Quem apresenta não vota para pular.");
       if (!isConnected(s, action.playerId)) return fail(state, "not_allowed", "Você não está na partida.");
+      if (p.canAdvanceAt !== null && now < p.canAdvanceAt) return fail(state, "not_allowed", "Calma, deixe o slide aparecer um pouco.");
       if (!p.skipVotes.includes(action.playerId)) {
         s.room.presentation = { ...p, skipVotes: [...p.skipVotes, action.playerId], skipNeeded: skipNeeded(s) };
         if (s.room.presentation.skipVotes.length >= s.room.presentation.skipNeeded) advanceSlide(s, now);
@@ -494,7 +582,10 @@ export function tick(state: GameState, now: number): Result {
         endRound(s, now, fx);
         break;
       case "intro":
-        startSlides(s);
+        startSlides(s, now);
+        break;
+      case "presenting":
+        advanceSlide(s, now);
         break;
       default:
         s.room.phaseEndsAt = null;

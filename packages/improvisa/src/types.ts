@@ -50,6 +50,12 @@ export interface PresentationPublic {
   slideCount: number;
   /** Só o slide da vez: os próximos nunca saem do servidor antes da hora. Null durante a abertura. */
   slide: Slide | null;
+  /** Duração de cada slide (ms). */
+  slideMs: number;
+  /** Quando o slide da vez avança sozinho (relógio do servidor). */
+  slideEndsAt: number | null;
+  /** A partir de quando o assistente e a plateia podem adiantar o slide. */
+  canAdvanceAt: number | null;
   skipVotes: string[];
   skipNeeded: number;
 }
@@ -72,8 +78,8 @@ export interface PublicRoomState {
   /** roulette: os candidatos (mais votados), o vencedor e a contagem de votos. */
   roulette: { candidates: GenreOption[]; winnerId: string; counts: Record<string, number> } | null;
   genre: GenreOption | null;
-  /** writing: rodada atual e quem já entregou o slide dela. */
-  writing: { round: number; rounds: number; submitted: string[] } | null;
+  /** writing: rodada atual, quem já entregou e se já é a "última chamada" (prazo encurtado). */
+  writing: { round: number; rounds: number; submitted: string[]; lastCall: boolean } | null;
   /** Ordem das apresentações (id de quem apresenta). Vazio até o fim da criação. */
   order: string[];
   presentation: PresentationPublic | null;
@@ -92,10 +98,14 @@ export type ErrorCode =
 export interface WritingTask {
   round: number;
   rounds: number;
+  /** open = abrir o tema; continue = seguir a história; pivot = virar para o destino; close = fechar. */
+  step: "open" | "continue" | "pivot" | "close";
   /** Dono do deck (quem vai apresentar). */
   deckOwnerId: string;
   /** Rodada 1: o tema sorteado para começar. */
   theme: string | null;
+  /** Rodada da virada: o assunto para onde a história precisa virar. */
+  pivot: string | null;
   /** Rodadas seguintes: o slide anterior, para continuar a história. */
   previous: Slide | null;
   genre: GenreOption;

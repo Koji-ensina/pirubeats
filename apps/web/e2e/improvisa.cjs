@@ -138,25 +138,36 @@ function check(cond, msg) {
   check(true, "votação e roleta");
 
   await tv.getByText(/Criando os slides/).waitFor({ timeout: 15000 });
-  for (const round of [1, 2]) {
-    await allPhones((p) => p.getByLabel("Título do slide").waitFor({ timeout: 15000 }));
+  const ROUNDS = 5;
+  for (let round = 1; round <= ROUNDS; round++) {
+    await allPhones((p) => p.getByLabel("Título do slide").waitFor({ timeout: 20000 }));
     if (round === 1) {
       await shot(phones[0], "cel-escrever-1");
       await shot(tv, "tv-escrevendo");
-    } else {
+    }
+    if (round === 2) {
       await shot(phones[0], "cel-escrever-2");
       check((await phones[0].locator(".imp-prev").count()) === 1, "rodada 2 mostra o slide anterior");
     }
+    if (round === 4) {
+      await shot(phones[0], "cel-virada");
+      check((await phones[0].locator(".imp-prompt-pivot").count()) === 1, "rodada 4 pede a virada para o destino sorteado");
+    }
+    if (round === 5) check((await phones[0].getByText(/Último slide/).count()) === 1, "rodada 5 pede o fecho");
+    if (round === 1) {
+      // botão de ideia
+      await phones[0].getByRole("button", { name: /Me dá uma ideia/ }).click();
+    }
     await allPhones(async (p, i) => {
-      await p.getByLabel("Título do slide").fill(round === 1 ? `Teias ${i}` : `Virou herói ${i}`);
+      await p.getByLabel("Título do slide").fill(round === 1 ? `Teias ${i}` : `Virada ${round} de ${i}`);
       await p.getByLabel(/Frase curta/).fill(round === 1 ? "elas tecem rápido" : "e ninguém esperava");
       await p.getByRole("button", { name: "Entregar slide" }).click();
     });
   }
-  await tv.getByText("Quem apresenta").waitFor({ timeout: 15000 });
+  await tv.getByText("Quem apresenta").waitFor({ timeout: 20000 });
   await shot(tv, "tv-abertura");
   await shot(phones[0], "cel-abertura");
-  await tv.locator(".tv-slide-title").waitFor({ timeout: 15000 });
+  await tv.locator(".tv-slide-title").waitFor({ timeout: 20000 });
   await shot(tv, "tv-slide");
   check(/Teias/.test(await tv.locator(".tv-slide-title").innerText()), "TV mostra o primeiro slide");
 
@@ -165,20 +176,21 @@ function check(cond, msg) {
     return null;
   };
   for (let deck = 0; deck < 3; deck++) {
-    await tv.locator(".tv-slide-title", { hasText: /Teias/ }).waitFor({ timeout: 15000 });
+    await tv.locator(".tv-slide-title", { hasText: /Teias/ }).waitFor({ timeout: 20000 });
     await sleep(300);
     const assistant = await findBy(/Próximo slide/);
     check(!!assistant, `apresentação ${deck + 1}: tem um assistente`);
     if (deck === 0) {
       await shot(assistant, "cel-assistente");
-      const audience = await findBy(/Pular este slide/);
-      await shot(audience, "cel-plateia");
+      await shot(await findBy(/Pular este slide/), "cel-plateia");
     }
-    await assistant.getByRole("button", { name: /Próximo slide/ }).click();
-    await tv.getByText(/Virou herói/).waitFor({ timeout: 8000 });
+    for (let slide = 1; slide < ROUNDS; slide++) {
+      await assistant.getByRole("button", { name: /Próximo slide/ }).click(); // espera o tempo mínimo do slide sozinho
+      await tv.locator(".tv-slide-title", { hasText: new RegExp(`Virada ${slide + 1}`) }).waitFor({ timeout: 10000 });
+      if (deck === 0 && slide === 1) await shot(tv, "tv-slide-2");
+    }
     if (deck === 0) {
-      await shot(tv, "tv-slide-2");
-      // plateia pula o último slide por maioria (2 de 2)
+      // último slide: a plateia pula por maioria (2 de 2)
       for (const p of phones) {
         const b = p.getByRole("button", { name: /Pular este slide/ });
         if (await b.count()) await b.click();
@@ -186,7 +198,7 @@ function check(cond, msg) {
     } else {
       await assistant.getByRole("button", { name: /Próximo slide/ }).click();
     }
-    if (deck < 2) await tv.getByText(`Apresentação ${deck + 2} de 3`).waitFor({ timeout: 15000 });
+    if (deck < 2) await tv.getByText(`Apresentação ${deck + 2} de 3`).waitFor({ timeout: 20000 });
   }
   await tv.getByText("Fim da apresentação!").waitFor({ timeout: 15000 });
   await shot(tv, "tv-fim");

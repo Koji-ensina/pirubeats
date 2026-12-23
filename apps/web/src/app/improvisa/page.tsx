@@ -22,6 +22,9 @@ export default function ImprovisaHome() {
           ▶ JOGAR
         </Link>
         <p className="imp-hint">Passe o mouse (ou toque) nas pessoas da sala 😉</p>
+        <Link href="/improvisa/exemplos" className="imp-hint">
+          Ver exemplos de apresentações →
+        </Link>
       </div>
 
       <ol className="imp-steps">

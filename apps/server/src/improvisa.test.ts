@@ -47,7 +47,7 @@ beforeAll(async () => {
     dataDir,
     previews: new StaticPreviewResolver(),
     tickMs: 25,
-    improvisaTimings: { genreVoteMs: 600, rouletteMs: 200, writingMs: 5000, introMs: 200 },
+    improvisaTimings: { genreVoteMs: 600, rouletteMs: 200, writingFirstMs: 5000, writingMs: 5000, lastCallMs: 2000, introMs: 200, slideMs: 20_000, minSlideMs: 50 },
   });
 });
 
@@ -159,15 +159,26 @@ describe("partida completa", () => {
       expect(t.theme).toBeTruthy();
       expect(t.deckOwnerId).not.toBe(p.playerId);
     }
-    for (const p of players) p.room.send("submit", { title: `Slide 1 de ${p.playerId}`, caption: "", emoji: "🕷️" });
-    await waitFor(() => players.every((p) => lastTask(p)?.round === 2), "rodada 2");
-    for (const p of players) {
-      const t = lastTask(p)!;
-      expect(t.previous?.title).toMatch(/^Slide 1 de /);
-      expect(t.previous?.authorId).not.toBe(p.playerId);
+    const ROUNDS = 5;
+    const steps: string[] = [];
+    for (let r = 1; r <= ROUNDS; r++) {
+      await waitFor(() => players.every((p) => lastTask(p)?.round === r), `tarefas da rodada ${r}`);
+      for (const p of players) {
+        const t = lastTask(p)!;
+        if (p === players[0]) steps.push(t.step);
+        if (r === 1) expect(t.previous).toBeNull();
+        else {
+          expect(t.previous?.title).toMatch(new RegExp(`^S${r - 1} de `));
+          expect(t.previous?.authorId).not.toBe(p.playerId);
+        }
+        expect(t.deckOwnerId).not.toBe(p.playerId);
+        expect(Boolean(t.pivot)).toBe(t.step === "pivot"); // o destino da virada só chega ao autor da rodada da virada
+      }
+      // nada dos slides entregues aparece para a TV
+      expect(JSON.stringify(tv.state)).not.toContain(`S${r} de`);
+      for (const p of players) p.room.send("submit", { title: `S${r} de ${p.playerId}`, caption: `virada ${r}`, emoji: "🕷️" });
     }
-    expect(JSON.stringify(tv.state)).not.toContain("Slide 1 de");
-    for (const p of players) p.room.send("submit", { title: `Slide 2 de ${p.playerId}`, caption: "vira!", emoji: "🦸" });
+    expect(steps).toEqual(["open", "continue", "continue", "pivot", "close"]);
 
     // Apresentação: a TV só vê o slide da vez
     await waitFor(() => tv.state?.phase === "intro", "abertura");
@@ -175,17 +186,19 @@ describe("partida completa", () => {
     for (let deck = 0; deck < 3; deck++) {
       const p = tv.state!.presentation!;
       expect(p.deckIndex).toBe(deck);
-      expect(p.slide?.title).toMatch(/^Slide 1 de /);
-      expect(JSON.stringify(tv.state)).not.toContain("Slide 2 de");
+      expect(p.slideCount).toBe(ROUNDS);
       const presenter = byId.get(p.presenterId)!;
       const assistant = byId.get(p.assistantId)!;
       // quem não é assistente não passa slide
       presenter.room.send("next", {});
       await waitFor(() => presenter.errors.includes("not_allowed"), "recusou o apresentador");
-      assistant.room.send("next", {});
-      await waitFor(() => tv.state?.presentation?.slideIndex === 1 && tv.state.presentation.deckIndex === deck, "slide 2");
-      expect(tv.state?.presentation?.slide?.title).toMatch(/^Slide 2 de /);
-      assistant.room.send("next", {});
+      for (let i = 0; i < ROUNDS; i++) {
+        expect(tv.state?.presentation?.slide?.title).toMatch(new RegExp(`^S${i + 1} de `));
+        expect(JSON.stringify(tv.state)).not.toContain(`S${i + 2} de`); // o próximo slide nunca sai antes da hora
+        await new Promise((r) => setTimeout(r, 90)); // passa do tempo mínimo do slide
+        assistant.room.send("next", {});
+        if (i < ROUNDS - 1) await waitFor(() => tv.state?.presentation?.slideIndex === i + 1 && tv.state.presentation.deckIndex === deck, `slide ${i + 2}`);
+      }
       if (deck < 2) await waitFor(() => tv.state?.presentation?.deckIndex === deck + 1 && tv.state.phase === "presenting", "próxima apresentação");
     }
     await waitFor(() => tv.state?.phase === "ended", "fim");
@@ -202,7 +215,7 @@ describe("partida completa", () => {
     for (const p of players) p.room.send("ready", { ready: true });
     await expect(client().joinById(code, { role: "player", nickname: "Atrasado", avatar: "🐙" })).rejects.toThrow(/começou/i);
     await waitFor(() => tv.state?.phase === "writing", "criação", 8000);
-    for (let r = 1; r <= 2; r++) {
+    for (let r = 1; r <= 5; r++) {
       await waitFor(() => players.every((p) => p.tasks[p.tasks.length - 1]?.round === r), `tarefas ${r}`);
       for (const p of players) p.room.send("submit", { title: `R${r}`, caption: "", emoji: "🙂" });
     }
@@ -210,6 +223,7 @@ describe("partida completa", () => {
     const pres = tv.state!.presentation!;
     const audience = players.filter((p) => p.playerId !== pres.presenterId);
     expect(pres.skipNeeded).toBe(2);
+    await new Promise((r) => setTimeout(r, 90)); // passa do tempo mínimo do slide
     audience[0]!.room.send("skip", {});
     await waitFor(() => tv.state?.presentation?.skipVotes.length === 1, "1 voto");
     expect(tv.state?.presentation?.slideIndex).toBe(0);

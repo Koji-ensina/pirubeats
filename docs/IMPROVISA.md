@@ -29,18 +29,25 @@ Rotas: `/improvisa` (landing) · `/improvisa/jogar` (modo) · `/improvisa/jogar/
 
 Rodar: `npm run dev:server` e `npm run dev:web`, depois `BASE=http://localhost:3000 node apps/web/e2e/improvisa.cjs`.
 
-### Regras do M1
+### Regras (M1 + correções da pesquisa)
 
 - **Começo:** a partida começa quando todos os conectados (mínimo 3, máximo 12) apertam "Estou pronto". Quem está sem conexão fica de fora. Depois de começar, ninguém novo entra.
-- **Gênero:** 5 opções sorteadas; votação de 20 s (acaba antes se todos votarem). A roleta sorteia entre os mais votados (sem votos, entre todos).
-- **Criação (corrente paralela):** `R = min(jogadores − 1, 4)` rodadas de 60 s. Na rodada `r`, o jogador de posição `a` escreve para o deck `(a + r) mod n`: ninguém escreve no próprio deck e cada deck recebe autores diferentes. Rodada 1 recebe um tema sorteado do gênero; as seguintes veem só o slide anterior. Quem não entrega no prazo recebe um slide em branco. Slide = título (40) + frase (90) + emoji.
-- **Apresentação:** ordem sorteada; cada jogador apresenta o próprio deck. Assistente sorteado entre os outros. Só o assistente passa o slide; a plateia (todos menos o apresentador) pula por maioria simples. Apresentador que some por mais de 20 s perde a vez; assistente que some é sorteado de novo.
-- **Segredo:** o servidor só manda a cada autor a própria tarefa e à sala só o slide da vez (teste automático confere que nada além disso vaza).
+- **Gênero:** 5 das 12 opções sorteadas; votação de 15 s (acaba antes se todos votarem). A roleta (5 s) sorteia entre os mais votados (sem votos, entre todos).
+- **Criação (corrente paralela):** **5 slides por apresentação**, com qualquer número de jogadores. Na rodada `r`, o jogador de posição `a` escreve para o deck `deckFor(a, r, n)`: nunca o próprio, e cada deck recebe um autor por rodada (com poucos jogadores o mesmo autor volta, mas nunca em sequência). Rodada 1 (60 s) abre com um tema sorteado do gênero; as demais (45 s) mostram só o slide anterior. A rodada 4 é a **virada**: o autor recebe um destino sorteado (ex.: "A lua", "O BBB") e precisa levar a história até lá; a 5 fecha. Quando 80% já entregaram, o resto tem só mais 10 s ("última chamada"). Quem não entrega recebe um slide-curinga engraçado. Botão "💡 Me dá uma ideia" sorteia uma virada do gênero.
+- **Apresentação:** ordem sorteada, no máximo 6 apresentações por partida; cada jogador apresenta o próprio deck. Assistente sorteado entre os outros. Cada slide fica **20 s** na TV (barra de tempo) e passa sozinho; o assistente pode adiantar depois de 4 s, e a plateia (todos menos o apresentador) pula por maioria simples, também depois de 4 s. Apresentador que some por mais de 20 s perde a vez; assistente que some é sorteado de novo.
+- **Segredo:** o servidor só manda a cada autor a própria tarefa (o destino da virada só vai ao autor da rodada dela) e à sala só o slide da vez.
+- **Moderação básica:** apelidos com palavrões são recusados e palavrões nos slides viram `m****` (`moderation.ts`). O aviso "o que você escrever aparece na TV" fica na tela de criação.
+
+## Conteúdo dos gêneros
+
+12 gêneros em `packages/improvisa/src/content/*.ts`: Documentário, Terror, Pitch de startup, Aula de escola, Fofoca, Receita de cozinha, Narração de esporte, Roteiro de viagem, Teleshopping, Telejornal, Reality show e Origem de super-herói. Cada um tem frase de apresentação, 24 temas, 20 viradas, 14 provocações da plateia (para o chat do M2, com `{slide}`) e 5 histórias de exemplo com 6 slides montados (360 no total). A régua de qualidade é `content.test.ts`. A galeria `/improvisa/exemplos` mostra tudo. Os destinos de virada, comuns a todos os gêneros, ficam em `pivots.ts`.
+
+Como foi feito: 5 agentes em sequência (mecânica e mercado → referências → histórias → slides → revisão). As pesquisas estão em [`docs/research/mecanica.md`](research/mecanica.md) (regras do nosso jogo, jogos parecidos, 22 correções priorizadas) e [`docs/research/referencias.md`](research/referencias.md) (estrutura de cada gênero, cuidados de conteúdo).
 
 ## Próximos marcos
 
-- **M2:** chat da live sobre a apresentação, reações (⭐ 👍 😂 🔥), espectadores fantasmas (modelos de frases primeiro) e outras ferramentas de caos da plateia.
-- **M3:** resultado (estrelas, melhor slide, melhor virada).
+- **M2:** chat da live sobre a apresentação, reações (⭐ 👍 😂 🔥), espectadores fantasmas (já temos as `prompts` de cada gênero) e outras ferramentas de caos da plateia.
+- **M3:** resultado (estrelas, melhor slide, melhor virada) e revelação da corrente com os autores, estilo Gartic Phone. O resto da lista de correções P1/P2 da pesquisa (ajuda ao apresentador, rascunho do slide, entrada tardia como plateia) também cabe aqui.
 - **M4:** imagens além de emoji, mais gêneros e temas, IA nas mensagens do sistema.
 
 ## Pendências
