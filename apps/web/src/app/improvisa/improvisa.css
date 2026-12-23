@@ -131,3 +131,60 @@ a.imp-mode:active { transform: translateY(5px); box-shadow: 0 3px 0 var(--imp-in
   .imp *, .imp *::before, .imp *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
   .slides .s1 { opacity: 1; }
 }
+
+/* ---------- fases do jogo: TV ---------- */
+.tv-stage { min-height: 100dvh; padding: clamp(20px, 3.5vw, 64px); display: flex; flex-direction: column; gap: clamp(14px, 2vw, 28px); }
+.tv-center-stage { align-items: center; justify-content: center; text-align: center; }
+.tv-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.tv-title small { font-size: 0.5em; color: var(--imp-gold); font-family: var(--font); font-weight: 800; margin-left: 0.5em; }
+.tv-clock { font-family: var(--display); font-size: clamp(1.6rem, 3.4vw, 3.4rem); background: var(--imp-ink); color: var(--imp-gold); padding: 6px 22px; border-radius: 999px; white-space: nowrap; }
+.tv-clock-low { background: #ff4d6d; color: #fff; animation: pulse 0.8s ease-in-out infinite; }
+.tv-ready { font-weight: 800; font-size: clamp(0.8rem, 1.3vw, 1.3rem); color: #d8c4f0; }
+.tv-ready-on { color: #7be495; }
+.tv-genres { display: grid; grid-template-columns: repeat(auto-fit, minmax(clamp(180px, 20vw, 340px), 1fr)); gap: clamp(10px, 1.6vw, 24px); }
+.tv-genre { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: clamp(14px, 2vw, 30px); border-radius: 26px; background: var(--imp-paper); color: var(--imp-ink); border: 4px solid var(--imp-ink); box-shadow: 0 8px 0 var(--imp-ink); text-align: center; transition: transform 0.1s; }
+.tv-genre-emoji { font-size: clamp(2.6rem, 5vw, 5.5rem); line-height: 1; }
+.tv-genre-name { font-family: var(--display); font-size: clamp(1.1rem, 2vw, 2.2rem); line-height: 1.1; }
+.tv-genre-votes { font-weight: 800; font-size: clamp(0.9rem, 1.4vw, 1.5rem); opacity: 0.75; }
+.tv-roulette .tv-genre { opacity: 0.55; }
+.tv-genre-hot { opacity: 1 !important; background: var(--imp-gold); transform: scale(1.06) translateY(-4px); }
+.tv-genre-win { opacity: 1 !important; background: #7be495; transform: scale(1.1) translateY(-6px); animation: imp-pop 0.9s ease-in-out infinite; }
+.tv-big { font-family: var(--display); font-size: clamp(2rem, 5vw, 5.5rem); text-align: center; min-height: 1.2em; opacity: 0; transform: scale(0.8); transition: all 0.35s; }
+.tv-big-on { opacity: 1; transform: scale(1); color: var(--imp-gold); text-shadow: 0 5px 0 var(--imp-ink); }
+.tv-voters { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+.tv-voter { display: flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, 0.1); border-radius: 999px; padding: 6px 16px 6px 6px; font-size: clamp(1.2rem, 2vw, 2rem); opacity: 0.6; }
+.tv-voter-on { opacity: 1; background: rgba(123, 228, 149, 0.25); }
+.tv-spot { display: flex; flex-direction: column; align-items: center; gap: 10px; animation: imp-in 0.5s ease-out; }
+.tv-spot-name { font-family: var(--display); font-size: clamp(2.4rem, 6vw, 6rem); color: var(--imp-gold); text-shadow: 0 5px 0 var(--imp-ink); }
+.tv-order { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; font-size: clamp(1.2rem, 2vw, 2rem); font-weight: 800; counter-reset: o; }
+.tv-order li { display: flex; align-items: center; gap: 10px; background: rgba(255, 255, 255, 0.1); border-radius: 999px; padding: 6px 20px 6px 8px; }
+
+/* slide em tela cheia */
+.tv-show { min-height: 100dvh; display: flex; flex-direction: column; background: var(--imp-paper); color: var(--imp-ink); }
+.tv-slide { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(12px, 2.4vw, 40px); text-align: center; padding: 4vw; animation: imp-slide-in 0.45s ease-out; }
+.tv-slide-emoji { font-size: clamp(6rem, 22vw, 20rem); line-height: 1; }
+.tv-slide-title { font-family: var(--display); font-size: clamp(2.4rem, 7vw, 7.5rem); line-height: 1.05; letter-spacing: -0.02em; max-width: 18ch; }
+.tv-slide-caption { font-size: clamp(1.3rem, 3vw, 3.2rem); max-width: 34ch; color: #5b4668; }
+@keyframes imp-slide-in { from { opacity: 0; transform: translateX(6%); } }
+.tv-bar { display: flex; flex-wrap: wrap; gap: 8px 28px; justify-content: space-between; align-items: center; background: var(--imp-ink); color: #fff; padding: 12px clamp(16px, 3vw, 48px); font-size: clamp(0.95rem, 1.6vw, 1.7rem); }
+.tv-skip { background: var(--imp-gold); color: var(--imp-ink); font-weight: 900; padding: 2px 16px; border-radius: 999px; }
+
+/* ---------- fases do jogo: celular ---------- */
+.imp-h2 { font-size: 1.3rem; font-weight: 900; }
+.imp-row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.imp-timer { background: var(--imp-ink); color: var(--imp-gold); font-weight: 900; padding: 4px 14px; border-radius: 999px; }
+.imp-timer-low { background: #ff4d6d; color: #fff; }
+.imp-btn-big { min-height: 64px; font-size: 1.15rem; width: 100%; }
+.imp-btn-on { background: #7be495; }
+.imp-btn-go { background: var(--imp-gold); min-height: 84px; font-size: 1.5rem; }
+.imp-genres { display: flex; flex-direction: column; gap: 10px; }
+.imp-genre { appearance: none; width: 100%; text-align: left; min-height: 60px; border: 3px solid var(--imp-ink); border-radius: 16px; background: var(--imp-paper); color: var(--imp-ink); font-weight: 900; font-size: 1.15rem; padding: 10px 16px; cursor: pointer; box-shadow: 0 4px 0 var(--imp-ink); }
+.imp-genre-on { background: var(--imp-gold); transform: translateY(2px); box-shadow: 0 2px 0 var(--imp-ink); }
+.imp-prompt { background: var(--imp-gold); color: var(--imp-ink); border-radius: 14px; padding: 12px 14px; font-size: 1.05rem; }
+.imp-prev { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; background: var(--imp-paper); color: var(--imp-ink); border-radius: 14px; padding: 12px; }
+.imp-prev-emoji { font-size: 2.6rem; line-height: 1.1; }
+.imp-emojis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.imp-emoji { appearance: none; aspect-ratio: 1; min-height: 44px; font-size: 1.6rem; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.08); cursor: pointer; }
+.imp-emoji-on { border-color: var(--imp-gold); background: rgba(255, 194, 61, 0.25); }
+.imp .field-label { color: #e9d9ff; }
+.imp .imp-card p { margin: 0; }

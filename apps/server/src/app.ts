@@ -8,6 +8,7 @@ import { WebSocketTransport } from "@colyseus/ws-transport";
 import { ROOM_NAME } from "@cronobeat/shared";
 import type { MatchesAnswer } from "@cronobeat/engine";
 import { createRoomClass, type RoomInfo, type Services } from "./CronobeatRoom.js";
+import type { Timings } from "@cronobeat/improvisa";
 import { IMPROVISA_ROOM, createImprovisaRoomClass, type ImprovisaRoomInfo, type ImprovisaServices } from "./ImprovisaRoom.js";
 import { DeckStore, DeckValidationError, DECK_ID_RE, validateSongs } from "./decks.js";
 import { DeezerPreviewResolver, type PreviewResolver } from "./preview.js";
@@ -33,6 +34,8 @@ export interface AppOptions {
   /** Função de importação de playlist (testes injetam uma falsa). Padrão: @cronobeat/importer. */
   importer?: ImportFn;
   tickMs?: number;
+  /** Tempos das fases do Improvisa (testes usam valores curtos). */
+  improvisaTimings?: Partial<Timings>;
   reconnectSeconds?: number;
   maxPreviewFailures?: number;
   now?: () => number;
@@ -193,6 +196,8 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
     rooms: new Map(),
     reconnectSeconds: options.reconnectSeconds,
     now: options.now,
+    tickMs: options.tickMs,
+    timings: options.improvisaTimings,
     log: options.log,
   };
 

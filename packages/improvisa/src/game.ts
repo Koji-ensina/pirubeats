@@ -1,0 +1,504 @@
+import { addPlayer, createRoomState, removePlayer, setPlayerConnected, setTvConnected } from "./lobby";
+import { GENRES, genreById, toOption, type Genre } from "./genres";
+import { SLIDE_LIMITS, type ErrorCode, type GameMode, type PublicRoomState, type Slide, type WritingTask } from "./types";
+
+/**
+ * Regras do Improvisa como funções puras: `apply` e `tick` recebem o estado e devolvem outro (o original
+ * nunca é alterado). O servidor só cuida de rede e relógio.
+ *
+ * Criação em corrente paralela: cada jogador tem um deck "dono" (que ele apresentará). Na rodada r (1..R),
+ * o jogador de posição a escreve um slide para o deck (a + r) mod n: ninguém escreve no próprio deck, cada
+ * deck recebe um slide por rodada de autores diferentes, e todo mundo está ocupado ao mesmo tempo.
+ */
+
+export interface Timings {
+  genreVoteMs: number;
+  rouletteMs: number;
+  writingMs: number;
+  introMs: number;
+  /** Quanto tempo o apresentador pode ficar sem conexão antes de pularmos a vez dele. */
+  presenterGraceMs: number;
+}
+
+export const DEFAULT_TIMINGS: Timings = {
+  genreVoteMs: 20_000,
+  rouletteMs: 7_000,
+  writingMs: 60_000,
+  introMs: 7_000,
+  presenterGraceMs: 20_000,
+};
+
+export const GAME = {
+  genreOptions: 5,
+  maxRounds: 4,
+} as const;
+
+interface Deck {
+  ownerId: string;
+  theme: string;
+  slides: Slide[];
+}
+
+export interface GameState {
+  room: PublicRoomState;
+  rng: number;
+  timings: Timings;
+  votes: Record<string, string>;
+  /** Ids dos jogadores na ordem fixa da partida. */
+  seats: string[];
+  /** Mesmo índice de `seats`: o deck de cada jogador. */
+  decks: Deck[];
+  /** Entregas da rodada atual. */
+  submissions: Record<string, Slide>;
+  /** Índices de deck na ordem de apresentação. */
+  deckOrder: number[];
+  /** Desde quando cada jogador está sem conexão (ms). */
+  downSince: Record<string, number>;
+}
+
+export type Action =
+  | { type: "join"; playerId: string; nickname: unknown; avatar: unknown }
+  | { type: "leave"; playerId: string }
+  | { type: "disconnect"; playerId: string }
+  | { type: "reconnect"; playerId: string }
+  | { type: "tv"; connected: boolean }
+  | { type: "ready"; playerId: string; ready: boolean }
+  | { type: "vote"; playerId: string; genreId: string }
+  | { type: "submit"; playerId: string; title: unknown; caption: unknown; emoji: unknown }
+  | { type: "next"; playerId: string }
+  | { type: "skip"; playerId: string }
+  | { type: "restart"; playerId: string };
+
+export type Effect = { type: "task"; to: string; task: WritingTask | null };
+
+export interface Result {
+  state: GameState;
+  effects: Effect[];
+  error?: { code: ErrorCode; message: string };
+}
+
+export interface CreateOptions {
+  code: string;
+  seed: number;
+  mode?: GameMode;
+  timings?: Partial<Timings>;
+}
+
+export function createGame(opts: CreateOptions): GameState {
+  return {
+    room: createRoomState(opts.code, opts.mode ?? "role"),
+    rng: opts.seed | 0,
+    timings: { ...DEFAULT_TIMINGS, ...opts.timings },
+    votes: {},
+    seats: [],
+    decks: [],
+    submissions: {},
+    deckOrder: [],
+    downSince: {},
+  };
+}
+
+/** O que todos podem ver. */
+export function toPublic(state: GameState): PublicRoomState {
+  return state.room;
+}
+
+/* ------------------------------------------------------------------ */
+/* Sorteio (mulberry32, estado guardado no jogo)                        */
+/* ------------------------------------------------------------------ */
+
+function rnd(s: GameState): number {
+  s.rng = (s.rng + 0x6d2b79f5) | 0;
+  let t = s.rng;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+function shuffle<T>(s: GameState, list: readonly T[]): T[] {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd(s) * (i + 1));
+    [a[i], a[j]] = [a[j] as T, a[i] as T];
+  }
+  return a;
+}
+
+const pickOne = <T>(s: GameState, list: readonly T[]): T => list[Math.floor(rnd(s) * list.length)] as T;
+
+/* ------------------------------------------------------------------ */
+/* Consultas                                                            */
+/* ------------------------------------------------------------------ */
+
+const connectedIds = (s: GameState): string[] => s.room.players.filter((p) => p.connected).map((p) => p.id);
+const isConnected = (s: GameState, id: string): boolean => s.room.players.some((p) => p.id === id && p.connected);
+
+/** Mínimo de votos para pular: maioria simples de quem pode votar (todos menos o apresentador). */
+function skipNeeded(s: GameState): number {
+  const presenter = s.room.presentation?.presenterId;
+  const eligible = connectedIds(s).filter((id) => id !== presenter).length;
+  return Math.floor(eligible / 2) + 1;
+}
+
+/** Tarefa de criação de um jogador agora (null se não é hora ou já entregou). */
+export function currentTask(state: GameState, playerId: string): WritingTask | null {
+  const w = state.room.writing;
+  const genre = state.room.genre;
+  if (state.room.phase !== "writing" || !w || !genre || state.room.phaseEndsAt === null) return null;
+  const a = state.seats.indexOf(playerId);
+  if (a < 0 || state.submissions[playerId]) return null;
+  const deck = state.decks[(a + w.round) % state.seats.length];
+  if (!deck) return null;
+  return {
+    round: w.round,
+    rounds: w.rounds,
+    deckOwnerId: deck.ownerId,
+    theme: w.round === 1 ? deck.theme : null,
+    previous: w.round > 1 ? (deck.slides[w.round - 2] ?? null) : null,
+    genre,
+    endsAt: state.room.phaseEndsAt,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Transições (alteram o rascunho `s`, que já é uma cópia)              */
+/* ------------------------------------------------------------------ */
+
+function maybeStart(s: GameState, now: number): void {
+  if (s.room.phase !== "lobby") return;
+  const online = connectedIds(s);
+  if (online.length < s.room.minPlayers) return;
+  if (!online.every((id) => s.room.ready.includes(id))) return;
+  // Quem está sem conexão fica de fora da partida.
+  for (const p of s.room.players) if (!p.connected) s.room = removePlayer(s.room, p.id);
+  s.seats = s.room.players.map((p) => p.id);
+  s.room = { ...s.room, ready: [], phase: "genreVote" };
+  const options = shuffle(s, GENRES).slice(0, GAME.genreOptions).map(toOption);
+  s.votes = {};
+  s.room.genreVote = { options, voted: [] };
+  s.room.phaseEndsAt = now + s.timings.genreVoteMs;
+}
+
+function toRoulette(s: GameState, now: number): void {
+  const vote = s.room.genreVote;
+  if (!vote) return;
+  const counts: Record<string, number> = {};
+  for (const o of vote.options) counts[o.id] = 0;
+  for (const g of Object.values(s.votes)) counts[g] = (counts[g] ?? 0) + 1;
+  const max = Math.max(...Object.values(counts));
+  const candidates = max > 0 ? vote.options.filter((o) => counts[o.id] === max) : vote.options;
+  const winner = pickOne(s, candidates);
+  s.room.roulette = { candidates, winnerId: winner.id, counts };
+  s.room.genre = winner;
+  s.room.phase = "roulette";
+  s.room.phaseEndsAt = now + s.timings.rouletteMs;
+}
+
+function startWriting(s: GameState, now: number, fx: Effect[]): void {
+  const genre = genreById(s.room.genre?.id ?? "") as Genre;
+  const n = s.seats.length;
+  const themes = shuffle(s, genre.themes);
+  s.decks = s.seats.map((ownerId, i) => ({ ownerId, theme: themes[i % themes.length] as string, slides: [] }));
+  beginRound(s, 1, Math.min(n - 1, GAME.maxRounds), now, fx);
+}
+
+function beginRound(s: GameState, round: number, rounds: number, now: number, fx: Effect[]): void {
+  s.submissions = {};
+  s.room.phase = "writing";
+  s.room.writing = { round, rounds, submitted: [] };
+  s.room.phaseEndsAt = now + s.timings.writingMs;
+  for (const id of connectedIds(s)) fx.push({ type: "task", to: id, task: currentTask(s, id) });
+}
+
+function placeholder(authorId: string): Slide {
+  return { title: "…", caption: "(ficou sem ideia)", emoji: "🤷", authorId };
+}
+
+function endRound(s: GameState, now: number, fx: Effect[]): void {
+  const w = s.room.writing;
+  if (!w) return;
+  const n = s.seats.length;
+  s.seats.forEach((id, a) => {
+    const deck = s.decks[(a + w.round) % n] as Deck;
+    deck.slides[w.round - 1] = s.submissions[id] ?? placeholder(id);
+  });
+  for (const id of s.seats) fx.push({ type: "task", to: id, task: null });
+  if (w.round < w.rounds) {
+    beginRound(s, w.round + 1, w.rounds, now, fx);
+    return;
+  }
+  s.deckOrder = shuffle(
+    s,
+    s.seats.map((_, i) => i),
+  );
+  s.room.order = s.deckOrder.map((i) => s.seats[i] as string);
+  s.room.writing = null;
+  beginIntro(s, 0, now);
+}
+
+function beginIntro(s: GameState, index: number, now: number): void {
+  const deck = s.decks[s.deckOrder[index] as number] as Deck;
+  const others = connectedIds(s).filter((id) => id !== deck.ownerId);
+  const assistant = others.length ? pickOne(s, others) : deck.ownerId;
+  s.room.phase = "intro";
+  s.room.phaseEndsAt = now + s.timings.introMs;
+  s.room.presentation = {
+    deckIndex: index,
+    decks: s.seats.length,
+    presenterId: deck.ownerId,
+    assistantId: assistant,
+    slideIndex: 0,
+    slideCount: deck.slides.length,
+    slide: null,
+    skipVotes: [],
+    skipNeeded: 0,
+  };
+  s.room.presentation.skipNeeded = skipNeeded(s);
+}
+
+function startSlides(s: GameState): void {
+  const p = s.room.presentation;
+  if (!p) return;
+  const deck = s.decks[s.deckOrder[p.deckIndex] as number] as Deck;
+  s.room.phase = "presenting";
+  s.room.phaseEndsAt = null;
+  s.room.presentation = { ...p, slideIndex: 0, slide: deck.slides[0] ?? null, skipVotes: [], skipNeeded: skipNeeded(s) };
+}
+
+function advanceSlide(s: GameState, now: number): void {
+  const p = s.room.presentation;
+  if (!p) return;
+  const deck = s.decks[s.deckOrder[p.deckIndex] as number] as Deck;
+  const next = p.slideIndex + 1;
+  if (next < deck.slides.length) {
+    s.room.presentation = { ...p, slideIndex: next, slide: deck.slides[next] ?? null, skipVotes: [], skipNeeded: skipNeeded(s) };
+    return;
+  }
+  finishDeck(s, now);
+}
+
+function finishDeck(s: GameState, now: number): void {
+  const p = s.room.presentation;
+  if (!p) return;
+  if (p.deckIndex + 1 < s.deckOrder.length) {
+    beginIntro(s, p.deckIndex + 1, now);
+    return;
+  }
+  s.room.phase = "ended";
+  s.room.phaseEndsAt = null;
+  s.room.presentation = null;
+}
+
+function backToLobby(s: GameState): void {
+  s.room = {
+    ...s.room,
+    phase: "lobby",
+    ready: [],
+    phaseEndsAt: null,
+    genreVote: null,
+    roulette: null,
+    genre: null,
+    writing: null,
+    order: [],
+    presentation: null,
+  };
+  s.votes = {};
+  s.seats = [];
+  s.decks = [];
+  s.submissions = {};
+  s.deckOrder = [];
+}
+
+function cleanText(raw: unknown, max: number): string {
+  return (typeof raw === "string" ? raw : "")
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max)
+    .trim();
+}
+
+function cleanEmoji(raw: unknown): string {
+  const text = typeof raw === "string" ? raw.trim() : "";
+  return text ? Array.from(text).slice(0, 4).join("") : "✨";
+}
+
+/** Atualiza o que muda quando alguém cai ou volta durante a partida. */
+function refreshAfterPresenceChange(s: GameState, now: number, fx: Effect[]): void {
+  switch (s.room.phase) {
+    case "lobby":
+      maybeStart(s, now);
+      break;
+    case "genreVote":
+      if (allVoted(s)) toRoulette(s, now);
+      break;
+    case "writing":
+      if (allSubmitted(s)) endRound(s, now, fx);
+      break;
+    case "presenting":
+    case "intro": {
+      const p = s.room.presentation;
+      if (!p) break;
+      s.room.presentation = { ...p, skipNeeded: skipNeeded(s) };
+      if (s.room.phase === "presenting" && p.skipVotes.length >= skipNeeded(s)) advanceSlide(s, now);
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+const allVoted = (s: GameState): boolean => connectedIds(s).every((id) => id in s.votes);
+const allSubmitted = (s: GameState): boolean => connectedIds(s).every((id) => id in s.submissions);
+
+/* ------------------------------------------------------------------ */
+/* apply / tick                                                         */
+/* ------------------------------------------------------------------ */
+
+function fail(state: GameState, code: ErrorCode, message: string): Result {
+  return { state, effects: [], error: { code, message } };
+}
+
+export function apply(state: GameState, action: Action, now: number): Result {
+  const s = structuredClone(state);
+  const fx: Effect[] = [];
+  const phase = s.room.phase;
+
+  switch (action.type) {
+    case "join": {
+      const r = addPlayer(s.room, { id: action.playerId, nickname: action.nickname, avatar: action.avatar });
+      if (!r.ok) return fail(state, r.code, r.message);
+      s.room = r.state;
+      break;
+    }
+    case "leave": {
+      if (phase === "lobby") {
+        s.room = removePlayer(s.room, action.playerId);
+        maybeStart(s, now);
+      } else {
+        s.room = setPlayerConnected(s.room, action.playerId, false);
+        s.downSince[action.playerId] = now;
+        refreshAfterPresenceChange(s, now, fx);
+      }
+      break;
+    }
+    case "disconnect": {
+      s.room = setPlayerConnected(s.room, action.playerId, false);
+      s.downSince[action.playerId] = now;
+      refreshAfterPresenceChange(s, now, fx);
+      break;
+    }
+    case "reconnect": {
+      s.room = setPlayerConnected(s.room, action.playerId, true);
+      delete s.downSince[action.playerId];
+      fx.push({ type: "task", to: action.playerId, task: currentTask(s, action.playerId) });
+      refreshAfterPresenceChange(s, now, fx);
+      break;
+    }
+    case "tv":
+      s.room = setTvConnected(s.room, action.connected);
+      break;
+
+    case "ready": {
+      if (phase !== "lobby") return fail(state, "not_allowed", "A partida já começou.");
+      if (!s.room.players.some((p) => p.id === action.playerId)) return fail(state, "not_allowed", "Você não está na sala.");
+      const without = s.room.ready.filter((id) => id !== action.playerId);
+      s.room = { ...s.room, ready: action.ready ? [...without, action.playerId] : without };
+      maybeStart(s, now);
+      break;
+    }
+
+    case "vote": {
+      const vote = s.room.genreVote;
+      if (phase !== "genreVote" || !vote) return fail(state, "not_allowed", "Não é hora de votar.");
+      if (!s.seats.includes(action.playerId)) return fail(state, "not_allowed", "Você não está na partida.");
+      if (!vote.options.some((o) => o.id === action.genreId)) return fail(state, "bad_request", "Esse gênero não está na votação.");
+      s.votes[action.playerId] = action.genreId;
+      s.room.genreVote = { ...vote, voted: Object.keys(s.votes) };
+      if (allVoted(s)) toRoulette(s, now);
+      break;
+    }
+
+    case "submit": {
+      if (phase !== "writing") return fail(state, "not_allowed", "Não é hora de escrever slides.");
+      if (!s.seats.includes(action.playerId)) return fail(state, "not_allowed", "Você não está na partida.");
+      if (s.submissions[action.playerId]) return fail(state, "not_allowed", "Você já entregou este slide.");
+      const title = cleanText(action.title, SLIDE_LIMITS.title);
+      if (!title) return fail(state, "bad_request", "Escreva um título para o slide.");
+      s.submissions[action.playerId] = {
+        title,
+        caption: cleanText(action.caption, SLIDE_LIMITS.caption),
+        emoji: cleanEmoji(action.emoji),
+        authorId: action.playerId,
+      };
+      if (s.room.writing) s.room.writing = { ...s.room.writing, submitted: Object.keys(s.submissions) };
+      fx.push({ type: "task", to: action.playerId, task: null });
+      if (allSubmitted(s)) endRound(s, now, fx);
+      break;
+    }
+
+    case "next": {
+      const p = s.room.presentation;
+      if (phase !== "presenting" || !p) return fail(state, "not_allowed", "Não há slide para passar agora.");
+      if (action.playerId !== p.assistantId) return fail(state, "not_allowed", "Só o assistente passa os slides.");
+      advanceSlide(s, now);
+      break;
+    }
+
+    case "skip": {
+      const p = s.room.presentation;
+      if (phase !== "presenting" || !p) return fail(state, "not_allowed", "Não há slide para pular agora.");
+      if (action.playerId === p.presenterId) return fail(state, "not_allowed", "Quem apresenta não vota para pular.");
+      if (!isConnected(s, action.playerId)) return fail(state, "not_allowed", "Você não está na partida.");
+      if (!p.skipVotes.includes(action.playerId)) {
+        s.room.presentation = { ...p, skipVotes: [...p.skipVotes, action.playerId], skipNeeded: skipNeeded(s) };
+        if (s.room.presentation.skipVotes.length >= s.room.presentation.skipNeeded) advanceSlide(s, now);
+      }
+      break;
+    }
+
+    case "restart": {
+      if (phase !== "ended") return fail(state, "not_allowed", "A partida ainda não acabou.");
+      backToLobby(s);
+      break;
+    }
+  }
+  return { state: s, effects: fx };
+}
+
+/** Faz o relógio andar: encerra fases que passaram do prazo. Devolve o mesmo estado se nada mudou. */
+export function tick(state: GameState, now: number): Result {
+  const r = state.room;
+  const due = r.phaseEndsAt !== null && now >= r.phaseEndsAt;
+  const p = r.presentation;
+  const presenterDown = (r.phase === "presenting" || r.phase === "intro") && p && state.downSince[p.presenterId] !== undefined && now - (state.downSince[p.presenterId] as number) >= state.timings.presenterGraceMs;
+  const assistantDown = r.phase === "presenting" && p && !isConnected(state, p.assistantId) && connectedIds(state).some((id) => id !== p.presenterId);
+  if (!due && !presenterDown && !assistantDown) return { state, effects: [] };
+
+  const s = structuredClone(state);
+  const fx: Effect[] = [];
+  if (presenterDown) {
+    finishDeck(s, now);
+  } else if (assistantDown && p) {
+    const others = connectedIds(s).filter((id) => id !== p.presenterId);
+    s.room.presentation = { ...p, assistantId: pickOne(s, others) };
+  } else {
+    switch (s.room.phase) {
+      case "genreVote":
+        toRoulette(s, now);
+        break;
+      case "roulette":
+        startWriting(s, now, fx);
+        break;
+      case "writing":
+        endRound(s, now, fx);
+        break;
+      case "intro":
+        startSlides(s);
+        break;
+      default:
+        s.room.phaseEndsAt = null;
+    }
+  }
+  return { state: s, effects: fx };
+}

@@ -11,6 +11,14 @@ export function createRoomState(code: string, mode: GameMode = "role"): PublicRo
     tvConnected: false,
     minPlayers: LIMITS.minPlayers,
     maxPlayers: LIMITS.maxPlayers,
+    ready: [],
+    phaseEndsAt: null,
+    genreVote: null,
+    roulette: null,
+    genre: null,
+    writing: null,
+    order: [],
+    presentation: null,
   };
 }
 
@@ -30,6 +38,7 @@ export type JoinResult = { ok: true; state: PublicRoomState } | { ok: false; cod
 export function addPlayer(state: PublicRoomState, player: { id: string; nickname: unknown; avatar: unknown }): JoinResult {
   const nickname = cleanNickname(player.nickname);
   if (!nickname) return { ok: false, code: "nickname_invalid", message: "Escolha um apelido." };
+  if (state.phase !== "lobby") return { ok: false, code: "game_started", message: "A partida já começou. Espere a próxima." };
   if (state.players.length >= state.maxPlayers) {
     return { ok: false, code: "room_full", message: `A sala já tem ${state.maxPlayers} jogadores.` };
   }
@@ -48,7 +57,7 @@ export function setPlayerConnected(state: PublicRoomState, id: string, connected
 
 export function removePlayer(state: PublicRoomState, id: string): PublicRoomState {
   if (!state.players.some((p) => p.id === id)) return state;
-  return { ...state, players: state.players.filter((p) => p.id !== id) };
+  return { ...state, players: state.players.filter((p) => p.id !== id), ready: state.ready.filter((r) => r !== id) };
 }
 
 export function setTvConnected(state: PublicRoomState, connected: boolean): PublicRoomState {

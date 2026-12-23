@@ -1,17 +1,23 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { Room, type Client } from "@colyseus/core";
 import {
   IMPROVISA_ROOM,
   LIMITS,
-  addPlayer,
-  createRoomState,
-  removePlayer,
-  setPlayerConnected,
-  setTvConnected,
+  apply,
+  createGame,
+  currentTask,
+  tick,
+  toPublic,
+  type Action,
+  type ClientMessageType,
+  type ClientMessages,
+  type Effect,
   type ErrorCode,
+  type GameState,
   type JoinOptions,
-  type PublicRoomState,
+  type Result,
   type ServerMessages,
+  type Timings,
 } from "@cronobeat/improvisa";
 import type { RoomCodeRegistry } from "./roomCodes.js";
 
@@ -19,6 +25,7 @@ export { IMPROVISA_ROOM };
 
 export interface ImprovisaRoomInfo {
   code: string;
+  phase: string;
   players: number;
   maxPlayers: number;
   tvConnected: boolean;
@@ -31,8 +38,14 @@ export interface ImprovisaServices {
   /** Prazo para voltar depois de cair (s). Padrão 120 para a TV e 60 para os celulares. */
   reconnectSeconds?: number;
   now?: () => number;
+  /** Intervalo do laço de tick (ms). Padrão 250. */
+  tickMs?: number;
+  /** Tempos das fases (testes usam valores curtos). */
+  timings?: Partial<Timings>;
   log?: (...args: unknown[]) => void;
 }
+
+const CLIENT_MESSAGES: ClientMessageType[] = ["ping", "ready", "vote", "submit", "next", "skip", "restart"];
 
 /** Erro recusando a entrada: o Colyseus leva a mensagem ao navegador. */
 class JoinRefused extends Error {
@@ -52,7 +65,7 @@ type Seat = { role: "tv" } | { role: "player"; playerId: string };
 export class ImprovisaRoom extends Room {
   services!: ImprovisaServices;
   private code = "";
-  private game!: PublicRoomState;
+  private game!: GameState;
   /** sessionId -> lugar */
   private seats = new Map<string, Seat>();
   /** token de reconexão -> lugar */
@@ -67,12 +80,17 @@ export class ImprovisaRoom extends Room {
     this.code = this.services.codes.allocate();
     this.roomId = this.code;
     this.maxClients = LIMITS.maxPlayers + 4; // folga: TV + conexões pendentes de reconexão
-    this.game = createRoomState(this.code, options.mode ?? "role");
+    this.game = createGame({ code: this.code, seed: randomInt(2 ** 31), mode: options.mode ?? "role", timings: this.services.timings });
     this.updateInfo();
-    this.onMessage("ping", () => {});
+
+    for (const type of CLIENT_MESSAGES) {
+      this.onMessage(type, (client: Client, body: unknown) => this.onClientMessage(client, type, body));
+    }
     this.onMessage("*", (client: Client, type: string | number) => {
-      client.send("error", { code: "bad_request", message: `Mensagem desconhecida: ${String(type)}` } satisfies ServerMessages["error"]);
+      this.sendError(client, "bad_request", `Mensagem desconhecida: ${String(type)}`);
     });
+
+    this.clock.setInterval(() => this.commit(tick(this.game, this.now())), this.services.tickMs ?? 250);
   }
 
   override onDispose() {
@@ -90,32 +108,29 @@ export class ImprovisaRoom extends Room {
 
     if (options.role === "tv") {
       // A primeira conexão é a que criou a sala; uma segunda TV só entra com o token da primeira.
-      if (this.tvClient || this.hasSeat("tv")) throw new JoinRefused("tv_taken", "Esta sala já tem uma TV.");
+      if (this.tvClient || this.hasTvSeat()) throw new JoinRefused("tv_taken", "Esta sala já tem uma TV.");
       const newToken = this.newToken({ role: "tv" });
       this.seats.set(client.sessionId, { role: "tv" });
       this.tvClient = client;
-      this.game = setTvConnected(this.game, true);
       client.send("welcome", { role: "tv", reconnectToken: newToken } satisfies ServerMessages["welcome"]);
-      this.publish(client);
+      this.commit(apply(this.game, { type: "tv", connected: true }, this.now()), client);
       return;
     }
 
     const playerId = `p_${randomBytes(6).toString("hex")}`;
-    const result = addPlayer(this.game, { id: playerId, nickname: options.nickname, avatar: options.avatar });
-    if (!result.ok) throw new JoinRefused(result.code, result.message);
-    this.game = result.state;
+    const result = apply(this.game, { type: "join", playerId, nickname: options.nickname, avatar: options.avatar }, this.now());
+    if (result.error) throw new JoinRefused(result.error.code, result.error.message);
     const seat: Seat = { role: "player", playerId };
     const newToken = this.newToken(seat);
     this.seats.set(client.sessionId, seat);
     client.send("welcome", { role: "player", playerId, reconnectToken: newToken } satisfies ServerMessages["welcome"]);
-    this.publish(client);
+    this.commit(result, client);
   }
 
   /** Voltou pelo token (recarregou a página): assume o lugar que já era dele. */
   private resume(client: Client, seat: Seat, token: string) {
     for (const [sessionId, s] of this.seats) {
-      const same = s.role === seat.role && (s.role === "tv" || (seat.role === "player" && s.playerId === seat.playerId));
-      if (!same || sessionId === client.sessionId) continue;
+      if (sessionId === client.sessionId || !sameSeat(s, seat)) continue;
       this.seats.delete(sessionId);
       const old = this.clients.find((c) => c.sessionId === sessionId);
       try {
@@ -127,13 +142,12 @@ export class ImprovisaRoom extends Room {
     this.seats.set(client.sessionId, seat);
     if (seat.role === "tv") {
       this.tvClient = client;
-      this.game = setTvConnected(this.game, true);
       client.send("welcome", { role: "tv", reconnectToken: token } satisfies ServerMessages["welcome"]);
+      this.commit(apply(this.game, { type: "tv", connected: true }, this.now()), client);
     } else {
-      this.game = setPlayerConnected(this.game, seat.playerId, true);
       client.send("welcome", { role: "player", playerId: seat.playerId, reconnectToken: token } satisfies ServerMessages["welcome"]);
+      this.commit(apply(this.game, { type: "reconnect", playerId: seat.playerId }, this.now()), client, true);
     }
-    this.publish(client);
   }
 
   override onDrop(client: Client) {
@@ -141,11 +155,10 @@ export class ImprovisaRoom extends Room {
     if (!seat) return;
     if (seat.role === "tv") {
       if (this.tvClient?.sessionId === client.sessionId) this.tvClient = null;
-      this.game = setTvConnected(this.game, false);
+      this.commit(apply(this.game, { type: "tv", connected: false }, this.now()));
     } else {
-      this.game = setPlayerConnected(this.game, seat.playerId, false);
+      this.commit(apply(this.game, { type: "disconnect", playerId: seat.playerId }, this.now()));
     }
-    this.publish();
     const seconds = this.services.reconnectSeconds ?? (seat.role === "tv" ? 120 : 60);
     try {
       this.allowReconnection(client, seconds).catch(() => {});
@@ -159,11 +172,10 @@ export class ImprovisaRoom extends Room {
     if (!seat) return;
     if (seat.role === "tv") {
       this.tvClient = client;
-      this.game = setTvConnected(this.game, true);
+      this.commit(apply(this.game, { type: "tv", connected: true }, this.now()), client);
     } else {
-      this.game = setPlayerConnected(this.game, seat.playerId, true);
+      this.commit(apply(this.game, { type: "reconnect", playerId: seat.playerId }, this.now()), client, true);
     }
-    this.publish(client);
   }
 
   override onLeave(client: Client) {
@@ -173,18 +185,76 @@ export class ImprovisaRoom extends Room {
     this.forgetToken(seat);
     if (seat.role === "tv") {
       if (this.tvClient?.sessionId === client.sessionId) this.tvClient = null;
-      this.game = setTvConnected(this.game, false);
+      this.commit(apply(this.game, { type: "tv", connected: false }, this.now()));
     } else {
-      // No lobby quem sai some da lista (e libera o apelido).
-      this.game = removePlayer(this.game, seat.playerId);
+      // No lobby quem sai some da lista (e libera o apelido); na partida fica como ausente.
+      this.commit(apply(this.game, { type: "leave", playerId: seat.playerId }, this.now()));
     }
-    this.publish();
   }
 
   // ------------------------------------------------------------------ internos
 
-  private hasSeat(role: "tv"): boolean {
-    for (const s of this.seats.values()) if (s.role === role) return true;
+  private onClientMessage(client: Client, type: ClientMessageType, raw: unknown) {
+    const seat = this.seats.get(client.sessionId);
+    if (!seat || seat.role !== "player" || type === "ping") return;
+    const playerId = seat.playerId;
+    const body = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+    let action: Action;
+    switch (type) {
+      case "ready":
+        action = { type: "ready", playerId, ready: (body as Partial<ClientMessages["ready"]>).ready === true };
+        break;
+      case "vote":
+        action = { type: "vote", playerId, genreId: String(body.genreId ?? "") };
+        break;
+      case "submit":
+        action = { type: "submit", playerId, title: body.title, caption: body.caption, emoji: body.emoji };
+        break;
+      case "next":
+      case "skip":
+      case "restart":
+        action = { type, playerId };
+        break;
+      default:
+        return;
+    }
+    const result = apply(this.game, action, this.now());
+    if (result.error) this.sendError(client, result.error.code, result.error.message);
+    this.commit(result);
+  }
+
+  /** Guarda o novo estado, avisa todo mundo e entrega as tarefas privadas. */
+  private commit(result: Result, extra?: Client, resendTask = false) {
+    const changed = result.state !== this.game;
+    this.game = result.state;
+    if (changed || extra) this.publish(extra);
+    this.runEffects(result.effects);
+    if (resendTask && extra) {
+      const seat = this.seats.get(extra.sessionId);
+      if (seat?.role === "player") extra.send("task", currentTask(this.game, seat.playerId) satisfies ServerMessages["task"]);
+    }
+  }
+
+  private runEffects(effects: Effect[]) {
+    for (const fx of effects) {
+      const client = this.clientOf(fx.to);
+      if (client) client.send("task", fx.task satisfies ServerMessages["task"]);
+    }
+  }
+
+  private clientOf(playerId: string): Client | undefined {
+    for (const [sessionId, seat] of this.seats) {
+      if (seat.role === "player" && seat.playerId === playerId) return this.clients.find((c) => c.sessionId === sessionId);
+    }
+    return undefined;
+  }
+
+  private sendError(client: Client, code: ErrorCode, message: string) {
+    client.send("error", { code, message } satisfies ServerMessages["error"]);
+  }
+
+  private hasTvSeat(): boolean {
+    for (const s of this.seats.values()) if (s.role === "tv") return true;
     return false;
   }
 
@@ -195,14 +265,11 @@ export class ImprovisaRoom extends Room {
   }
 
   private forgetToken(seat: Seat) {
-    for (const [token, s] of this.tokens) {
-      const same = s.role === seat.role && (s.role === "tv" || (seat.role === "player" && s.playerId === seat.playerId));
-      if (same) this.tokens.delete(token);
-    }
+    for (const [token, s] of this.tokens) if (sameSeat(s, seat)) this.tokens.delete(token);
   }
 
   private publish(extra?: Client) {
-    const body: ServerMessages["state"] = { state: this.game, serverNow: this.now() };
+    const body: ServerMessages["state"] = { state: toPublic(this.game), serverNow: this.now() };
     const sent = new Set<string>();
     for (const client of this.clients) {
       if (this.seats.has(client.sessionId)) {
@@ -216,11 +283,17 @@ export class ImprovisaRoom extends Room {
   }
 
   private updateInfo() {
+    const room = toPublic(this.game);
     this.services.rooms.set(this.code, {
       code: this.code,
-      players: this.game.players.length,
-      maxPlayers: this.game.maxPlayers,
-      tvConnected: this.game.tvConnected,
+      phase: room.phase,
+      players: room.players.length,
+      maxPlayers: room.maxPlayers,
+      tvConnected: room.tvConnected,
     });
   }
+}
+
+function sameSeat(a: Seat, b: Seat): boolean {
+  return a.role === b.role && (a.role === "tv" || (b.role === "player" && a.playerId === b.playerId));
 }

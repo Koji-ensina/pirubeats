@@ -1,4 +1,5 @@
 /** Contrato do jogo "Improvisa" (apresentação surpresa): tipos e protocolo entre site e servidor. */
+import type { GenreOption } from "./genres";
 
 /** Nome da sala no Colyseus. */
 export const IMPROVISA_ROOM = "improvisa";
@@ -9,8 +10,13 @@ export const IMPROVISA_ROOM = "improvisa";
  */
 export type GameMode = "role";
 
-/** Fases da partida. Por enquanto só o lobby; as próximas entram aqui. */
-export type ImprovisaPhase = "lobby";
+/**
+ * Fases da partida:
+ * lobby → genreVote (votação do gênero) → roulette (sorteio) → writing (slides em corrente, em rodadas)
+ * → intro (apresentador e assistente da vez) → presenting (slides um a um) → … → ended.
+ */
+export type ImprovisaPhase = "lobby" | "genreVote" | "roulette" | "writing" | "intro" | "presenting" | "ended";
+
 
 export const LIMITS = {
   minPlayers: 3,
@@ -25,7 +31,30 @@ export interface PublicPlayer {
   connected: boolean;
 }
 
-/** Estado que todos (TV e celulares) recebem. Não carrega nada escondido. */
+export interface Slide {
+  title: string;
+  caption: string;
+  emoji: string;
+  authorId: string;
+}
+
+export const SLIDE_LIMITS = { title: 40, caption: 90 } as const;
+
+export interface PresentationPublic {
+  /** Qual apresentação da partida (0 = primeira). */
+  deckIndex: number;
+  decks: number;
+  presenterId: string;
+  assistantId: string;
+  slideIndex: number;
+  slideCount: number;
+  /** Só o slide da vez: os próximos nunca saem do servidor antes da hora. Null durante a abertura. */
+  slide: Slide | null;
+  skipVotes: string[];
+  skipNeeded: number;
+}
+
+/** Estado que todos (TV e celulares) recebem. Nunca carrega slides que ainda não foram mostrados. */
 export interface PublicRoomState {
   code: string;
   mode: GameMode;
@@ -34,9 +63,44 @@ export interface PublicRoomState {
   tvConnected: boolean;
   minPlayers: number;
   maxPlayers: number;
+  /** lobby: quem já apertou "Pronto". */
+  ready: string[];
+  /** Fim da fase atual (ms, relógio do servidor), quando ela tem prazo. */
+  phaseEndsAt: number | null;
+  /** genreVote: opções e QUEM já votou (não em quê). */
+  genreVote: { options: GenreOption[]; voted: string[] } | null;
+  /** roulette: os candidatos (mais votados), o vencedor e a contagem de votos. */
+  roulette: { candidates: GenreOption[]; winnerId: string; counts: Record<string, number> } | null;
+  genre: GenreOption | null;
+  /** writing: rodada atual e quem já entregou o slide dela. */
+  writing: { round: number; rounds: number; submitted: string[] } | null;
+  /** Ordem das apresentações (id de quem apresenta). Vazio até o fim da criação. */
+  order: string[];
+  presentation: PresentationPublic | null;
 }
 
-export type ErrorCode = "bad_request" | "room_full" | "nickname_taken" | "nickname_invalid" | "tv_taken";
+export type ErrorCode =
+  | "bad_request"
+  | "room_full"
+  | "nickname_taken"
+  | "nickname_invalid"
+  | "tv_taken"
+  | "game_started"
+  | "not_allowed";
+
+/** Tarefa privada de criação: só o autor da vez a recebe. */
+export interface WritingTask {
+  round: number;
+  rounds: number;
+  /** Dono do deck (quem vai apresentar). */
+  deckOwnerId: string;
+  /** Rodada 1: o tema sorteado para começar. */
+  theme: string | null;
+  /** Rodadas seguintes: o slide anterior, para continuar a história. */
+  previous: Slide | null;
+  genre: GenreOption;
+  endsAt: number;
+}
 
 /** Opções ao criar/entrar na sala. A TV cria; os celulares entram pelo código. */
 export interface JoinOptions {
@@ -48,9 +112,21 @@ export interface JoinOptions {
   reconnectToken?: string;
 }
 
-/** Navegador -> servidor. Ainda vazio: o lobby só precisa de entrar e sair. */
+/** Navegador -> servidor. */
 export interface ClientMessages {
   ping: Record<string, never>;
+  /** lobby: marca/desmarca "Pronto". A partida começa quando todos estiverem prontos. */
+  ready: { ready: boolean };
+  /** genreVote: voto num gênero. */
+  vote: { genreId: string };
+  /** writing: entrega o slide da rodada. */
+  submit: { title: string; caption: string; emoji: string };
+  /** presenting, só o assistente: passa para o próximo slide. */
+  next: Record<string, never>;
+  /** presenting, plateia: voto para pular o slide (maioria simples). */
+  skip: Record<string, never>;
+  /** ended: volta ao lobby com os mesmos jogadores. */
+  restart: Record<string, never>;
 }
 
 export type ClientMessageType = keyof ClientMessages;
@@ -60,4 +136,6 @@ export interface ServerMessages {
   state: { state: PublicRoomState; serverNow: number };
   welcome: { role: "tv" | "player"; playerId?: string; reconnectToken: string };
   error: { code: ErrorCode; message: string };
+  /** Tarefa de criação do jogador (ou null quando não há nada a fazer). */
+  task: WritingTask | null;
 }

@@ -3,10 +3,25 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { missingPlayers } from "@cronobeat/improvisa";
-import { Avatar } from "@/components/Avatar";
+import { PhoneEnded, PhoneGenreVote, PhoneIntro, PhoneLobby, PhonePresenting, PhoneRoulette, PhoneWriting } from "@/components/improvisa/PhoneViews";
 import { ProfileForm } from "@/components/ProfileForm";
 import { ImprovisaConnection, friendlyError, loadSeat, roomExists, useConnection } from "@/lib/improvisa/connection";
+
+/** Aviso curto (some sozinho) com o último erro do servidor. */
+function ErrorToast({ error }: { error: { message: string; at: number } | null }) {
+  const [shown, setShown] = useState<string | null>(null);
+  useEffect(() => {
+    if (!error) return;
+    setShown(error.message);
+    const id = setTimeout(() => setShown(null), 3500);
+    return () => clearTimeout(id);
+  }, [error]);
+  return shown ? (
+    <div className="toast" role="alert">
+      {shown}
+    </div>
+  ) : null;
+}
 
 type Step = "checking" | "profile" | "playing" | "notfound" | "offline";
 
@@ -105,6 +120,7 @@ export default function PlayerPage() {
 
   const state = snap.state;
   const me = state?.players.find((p) => p.id === snap.playerId);
+  const view = state && conn ? { conn, state, me, clockOffset: snap.clockOffset } : null;
 
   if (snap.status === "closed") {
     return (
@@ -121,6 +137,7 @@ export default function PlayerPage() {
   return (
     <main className="imp-wrap imp-narrow">
       {snap.status === "reconnecting" && <p className="imp-banner">Reconectando…</p>}
+      <ErrorToast error={snap.lastError} />
       <div className="imp-phone-top">
         <span className="imp-room-chip">{code}</span>
         <button className="imp-btn" style={{ minHeight: 40, padding: "4px 14px", fontSize: "0.9rem", boxShadow: "0 3px 0 var(--imp-ink)" }} onClick={leave}>
@@ -128,34 +145,18 @@ export default function PlayerPage() {
         </button>
       </div>
 
-      {!state ? (
+      {!state || !view ? (
         <p className="imp-tag">Entrando na sala…</p>
       ) : (
         <>
-          <div className="imp-look-tv">
-            <span className="big" aria-hidden="true">
-              📺
-            </span>
-            <b>{me ? `${me.nickname}, você está dentro!` : "Você está dentro!"}</b>
-            <br />
-            Olhe para a TV: ela vai dizer o que fazer.
-          </div>
-
-          <p className="imp-hint" style={{ textAlign: "center" }}>
-            {state.tvConnected ? null : "A TV está desconectada. Quando voltar, a sala continua. "}
-            {missingPlayers(state) > 0
-              ? `Esperando mais gente (mínimo ${state.minPlayers} jogadores).`
-              : "Já tem gente suficiente! Em breve: votação do gênero."}
-          </p>
-
-          <ul className="imp-people" aria-label="Quem está na sala">
-            {state.players.map((p) => (
-              <li key={p.id} className={`imp-person${p.id === snap.playerId ? " imp-person-me" : ""}${p.connected ? "" : " imp-person-off"}`}>
-                <Avatar avatar={p.avatar} name={p.nickname} size={40} />
-                <span className="imp-pname">{p.nickname}</span>
-              </li>
-            ))}
-          </ul>
+          {!state.tvConnected && <p className="imp-banner">A TV está desconectada. Quando voltar, a sala continua.</p>}
+          {state.phase === "lobby" && <PhoneLobby {...view} />}
+          {state.phase === "genreVote" && <PhoneGenreVote {...view} />}
+          {state.phase === "roulette" && <PhoneRoulette {...view} />}
+          {state.phase === "writing" && <PhoneWriting {...view} task={snap.task} />}
+          {state.phase === "intro" && <PhoneIntro {...view} />}
+          {state.phase === "presenting" && <PhonePresenting {...view} />}
+          {state.phase === "ended" && <PhoneEnded {...view} />}
         </>
       )}
     </main>

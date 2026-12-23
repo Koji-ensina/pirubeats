@@ -18,6 +18,12 @@ function watch(page, name) {
     if (m.type() === "error" && !/Failed to load resource|ERR_/i.test(m.text())) problems.push(`${name} console: ${m.text()}`);
   });
 }
+const shots = new Set();
+async function shot(page, name) {
+  if (shots.has(name)) return;
+  shots.add(name);
+  await page.screenshot({ path: path.join(OUT, `${name}.png`) });
+}
 function check(cond, msg) {
   if (!cond) problems.push(`FALHOU: ${msg}`);
   console.log(`${cond ? "ok " : "ERRO"} ${msg}`);
@@ -70,7 +76,7 @@ function check(cond, msg) {
     phones.push(page);
   }
   await phones[0].screenshot({ path: path.join(OUT, "cel-lobby.png") });
-  await tv.getByText("Já dá para jogar").waitFor({ timeout: 10000 });
+  await tv.getByText(/Esperando .* ficar pronto/).waitFor({ timeout: 10000 });
   for (const n of ["Ana", "Beto", "Cris"]) check((await tv.locator(".tv-pname", { hasText: n }).count()) === 1, `TV mostra ${n}`);
   await tv.screenshot({ path: path.join(OUT, "tv-lobby.png") });
 
@@ -106,10 +112,88 @@ function check(cond, msg) {
   await sleep(500);
   check((await tv.locator(".tv-pname").count()) === 3, "recarregar não duplica jogador");
 
-  // Celular sai
-  await phones[2].getByRole("button", { name: "Sair" }).click();
-  await tv.waitForFunction(() => document.querySelectorAll(".tv-pname").length === 2, null, { timeout: 8000 });
+  // Um quarto celular entra e sai: some da TV
+  const extra = await (await ctx({ viewport: { width: 390, height: 844 }, isMobile: true })).newPage();
+  watch(extra, "cel-Dani");
+  await extra.goto(`${BASE}/improvisa/p/${code}`);
+  await extra.getByLabel(/apelido/i).first().fill("Dani");
+  await extra.getByRole("button", { name: /Entrar/ }).click();
+  await extra.getByText("você está dentro").waitFor({ timeout: 15000 });
+  await tv.waitForFunction(() => document.querySelectorAll(".tv-pname").length === 4, null, { timeout: 8000 });
+  await extra.getByRole("button", { name: "Sair" }).click();
+  await tv.waitForFunction(() => document.querySelectorAll(".tv-pname").length === 3, null, { timeout: 8000 });
   check(true, "quem sai some da TV");
+
+  // ---- Partida completa ----
+  const allPhones = (fn) => Promise.all(phones.map((p, i) => fn(p, i)));
+  await allPhones((p) => p.getByRole("button", { name: /Estou pronto/ }).click());
+  await tv.getByText("Qual gênero de apresentação?").waitFor({ timeout: 10000 });
+  await shot(tv, "tv-votacao");
+  await shot(phones[0], "cel-votacao");
+  await allPhones((p) => p.locator(".imp-genre").first().click());
+  await tv.getByText("Sorteando o gênero…").waitFor({ timeout: 10000 });
+  await shot(tv, "tv-roleta");
+  await tv.locator(".tv-big-on").waitFor({ timeout: 15000 });
+  await shot(tv, "tv-roleta-resultado");
+  check(true, "votação e roleta");
+
+  await tv.getByText(/Criando os slides/).waitFor({ timeout: 15000 });
+  for (const round of [1, 2]) {
+    await allPhones((p) => p.getByLabel("Título do slide").waitFor({ timeout: 15000 }));
+    if (round === 1) {
+      await shot(phones[0], "cel-escrever-1");
+      await shot(tv, "tv-escrevendo");
+    } else {
+      await shot(phones[0], "cel-escrever-2");
+      check((await phones[0].locator(".imp-prev").count()) === 1, "rodada 2 mostra o slide anterior");
+    }
+    await allPhones(async (p, i) => {
+      await p.getByLabel("Título do slide").fill(round === 1 ? `Teias ${i}` : `Virou herói ${i}`);
+      await p.getByLabel(/Frase curta/).fill(round === 1 ? "elas tecem rápido" : "e ninguém esperava");
+      await p.getByRole("button", { name: "Entregar slide" }).click();
+    });
+  }
+  await tv.getByText("Quem apresenta").waitFor({ timeout: 15000 });
+  await shot(tv, "tv-abertura");
+  await shot(phones[0], "cel-abertura");
+  await tv.locator(".tv-slide-title").waitFor({ timeout: 15000 });
+  await shot(tv, "tv-slide");
+  check(/Teias/.test(await tv.locator(".tv-slide-title").innerText()), "TV mostra o primeiro slide");
+
+  const findBy = async (name) => {
+    for (const p of phones) if (await p.getByRole("button", { name }).count()) return p;
+    return null;
+  };
+  for (let deck = 0; deck < 3; deck++) {
+    await tv.locator(".tv-slide-title", { hasText: /Teias/ }).waitFor({ timeout: 15000 });
+    await sleep(300);
+    const assistant = await findBy(/Próximo slide/);
+    check(!!assistant, `apresentação ${deck + 1}: tem um assistente`);
+    if (deck === 0) {
+      await shot(assistant, "cel-assistente");
+      const audience = await findBy(/Pular este slide/);
+      await shot(audience, "cel-plateia");
+    }
+    await assistant.getByRole("button", { name: /Próximo slide/ }).click();
+    await tv.getByText(/Virou herói/).waitFor({ timeout: 8000 });
+    if (deck === 0) {
+      await shot(tv, "tv-slide-2");
+      // plateia pula o último slide por maioria (2 de 2)
+      for (const p of phones) {
+        const b = p.getByRole("button", { name: /Pular este slide/ });
+        if (await b.count()) await b.click();
+      }
+    } else {
+      await assistant.getByRole("button", { name: /Próximo slide/ }).click();
+    }
+    if (deck < 2) await tv.getByText(`Apresentação ${deck + 2} de 3`).waitFor({ timeout: 15000 });
+  }
+  await tv.getByText("Fim da apresentação!").waitFor({ timeout: 15000 });
+  await shot(tv, "tv-fim");
+  check(true, "três apresentações, passando por assistente e por votação de pular");
+  await phones[1].getByRole("button", { name: /Jogar de novo/ }).click();
+  await tv.getByText(/Peguem o celular/).waitFor({ timeout: 8000 });
+  check((await tv.locator(".tv-pname").count()) === 3, "jogar de novo volta ao lobby com os mesmos jogadores");
 
   // Landing no celular
   const m = await (await ctx({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" })).newPage();

@@ -1,0 +1,270 @@
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+import { QRCodeSVG } from "qrcode.react";
+import { missingPlayers, type GenreOption, type PublicPlayer, type PublicRoomState } from "@cronobeat/improvisa";
+import { Avatar } from "@/components/Avatar";
+import { useCountdown } from "@/lib/improvisa/useCountdown";
+
+interface ViewProps {
+  state: PublicRoomState;
+  clockOffset: number;
+}
+
+const who = (state: PublicRoomState, id: string): PublicPlayer | undefined => state.players.find((p) => p.id === id);
+
+function Person({ p, mark }: { p: PublicPlayer; mark?: ReactNode }) {
+  return (
+    <li className={`tv-person${p.connected ? "" : " tv-person-off"}`}>
+      <Avatar avatar={p.avatar} name={p.nickname} size={96} />
+      <span className="tv-pname">{p.nickname}</span>
+      {mark}
+    </li>
+  );
+}
+
+function Clock({ endsAt, clockOffset }: { endsAt: number | null; clockOffset: number }) {
+  const left = useCountdown(endsAt, clockOffset);
+  if (left === null) return null;
+  return <span className={`tv-clock${left <= 5 ? " tv-clock-low" : ""}`}>⏱ {left}s</span>;
+}
+
+/* ------------------------------------------------------------------ */
+
+export function TvLobby({ state, joinUrl }: { state: PublicRoomState; joinUrl: string }) {
+  const missing = missingPlayers(state);
+  const host = joinUrl.replace(/^https?:\/\//, "").replace(/\/p\/[A-Z]+$/, "/entrar");
+  const online = state.players.filter((p) => p.connected);
+  const waitingFor = online.filter((p) => !state.ready.includes(p.id));
+  return (
+    <main className="tv">
+      <section className="tv-left" aria-label="Como entrar">
+        <h1 className="imp-logo">
+          Impro<span>visa</span>
+        </h1>
+        <div className="tv-qr">{joinUrl && <QRCodeSVG value={joinUrl} size={512} level="M" marginSize={0} />}</div>
+        <div className="tv-code" aria-label={`Código da sala: ${state.code.split("").join(" ")}`}>
+          {state.code}
+        </div>
+        <p className="tv-url">
+          Leia o QR code ou abra <b>{host}</b> no celular e digite o código.
+        </p>
+      </section>
+
+      <section className="tv-right" aria-live="polite">
+        <h2 className="tv-title">📱 Peguem o celular e entrem na sala!</h2>
+        <p className="tv-sub">Quando todo mundo apertar <b>Estou pronto</b> no celular, o jogo começa sozinho.</p>
+
+        {state.players.length === 0 ? (
+          <div className="tv-empty">Esperando o primeiro jogador entrar…</div>
+        ) : (
+          <ul className="tv-people">
+            {state.players.map((p) => (
+              <Person key={p.id} p={p} mark={<span className={`tv-ready${state.ready.includes(p.id) ? " tv-ready-on" : ""}`}>{state.ready.includes(p.id) ? "✅ pronto" : "⏳ não pronto"}</span>} />
+            ))}
+          </ul>
+        )}
+
+        {missing > 0 ? (
+          <p className="tv-status">
+            ⏳ {missing === 1 ? "Falta 1 pessoa" : `Faltam ${missing} pessoas`} (mínimo {state.minPlayers}, até {state.maxPlayers})
+          </p>
+        ) : waitingFor.length > 0 ? (
+          <p className="tv-status">⏳ Esperando {waitingFor.map((p) => p.nickname).join(", ")} ficar pronto</p>
+        ) : (
+          <p className="tv-status tv-status-ready">✅ Todos prontos!</p>
+        )}
+      </section>
+    </main>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+function GenreCard({ g, votes, winner }: { g: GenreOption; votes?: number; winner?: boolean }) {
+  return (
+    <li className={`tv-genre${winner ? " tv-genre-win" : ""}`}>
+      <span className="tv-genre-emoji" aria-hidden="true">
+        {g.emoji}
+      </span>
+      <span className="tv-genre-name">{g.name}</span>
+      {votes !== undefined && <span className="tv-genre-votes">{votes === 1 ? "1 voto" : `${votes} votos`}</span>}
+    </li>
+  );
+}
+
+export function TvGenreVote({ state, clockOffset }: ViewProps) {
+  const vote = state.genreVote!;
+  const online = state.players.filter((p) => p.connected);
+  return (
+    <main className="tv-stage">
+      <header className="tv-head">
+        <h2 className="tv-title">🗳️ Qual gênero de apresentação?</h2>
+        <Clock endsAt={state.phaseEndsAt} clockOffset={clockOffset} />
+      </header>
+      <p className="tv-sub">Votem pelo celular. A roleta sorteia entre os mais votados.</p>
+      <ul className="tv-genres">
+        {vote.options.map((g) => (
+          <GenreCard key={g.id} g={g} />
+        ))}
+      </ul>
+      <ul className="tv-voters" aria-label="Quem já votou">
+        {online.map((p) => (
+          <li key={p.id} className={vote.voted.includes(p.id) ? "tv-voter tv-voter-on" : "tv-voter"}>
+            <Avatar avatar={p.avatar} name={p.nickname} size={56} />
+            <span>{vote.voted.includes(p.id) ? "✅" : "…"}</span>
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+
+/** Roleta: um destaque que percorre os candidatos, desacelera e para no vencedor. */
+export function TvRoulette({ state }: ViewProps) {
+  const r = state.roulette!;
+  const winnerIdx = Math.max(0, r.candidates.findIndex((c) => c.id === r.winnerId));
+  const [active, setActive] = useState(0);
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    const n = r.candidates.length;
+    const steps = n * 3 + winnerIdx + (winnerIdx === 0 && n > 1 ? 0 : 0);
+    let i = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const tickStep = () => {
+      setActive(i % n);
+      if (i >= steps) {
+        setDone(true);
+        return;
+      }
+      i++;
+      const progress = i / steps;
+      timer = setTimeout(tickStep, 70 + progress * progress * 520);
+    };
+    tickStep();
+    return () => clearTimeout(timer);
+  }, [r.candidates.length, winnerIdx]);
+
+  const winner = r.candidates[winnerIdx] as GenreOption;
+  return (
+    <main className="tv-stage">
+      <h2 className="tv-title">🎰 Sorteando o gênero…</h2>
+      <ul className="tv-genres tv-roulette">
+        {r.candidates.map((g, i) => (
+          <li key={g.id} className={`tv-genre${active === i ? " tv-genre-hot" : ""}${done && i === winnerIdx ? " tv-genre-win" : ""}`}>
+            <span className="tv-genre-emoji" aria-hidden="true">
+              {g.emoji}
+            </span>
+            <span className="tv-genre-name">{g.name}</span>
+            <span className="tv-genre-votes">{r.counts[g.id] === 1 ? "1 voto" : `${r.counts[g.id] ?? 0} votos`}</span>
+          </li>
+        ))}
+      </ul>
+      <p className={`tv-big${done ? " tv-big-on" : ""}`} aria-live="polite">
+        {done ? `${winner.emoji} ${winner.name}!` : "\u00a0"}
+      </p>
+    </main>
+  );
+}
+
+export function TvWriting({ state, clockOffset }: ViewProps) {
+  const w = state.writing!;
+  const online = state.players.filter((p) => p.connected);
+  return (
+    <main className="tv-stage">
+      <header className="tv-head">
+        <h2 className="tv-title">
+          ✍️ Criando os slides <small>rodada {w.round} de {w.rounds}</small>
+        </h2>
+        <Clock endsAt={state.phaseEndsAt} clockOffset={clockOffset} />
+      </header>
+      <p className="tv-sub">
+        Gênero: <b>{state.genre?.emoji} {state.genre?.name}</b>. Cada um escreve, em segredo, um slide para a apresentação de outra pessoa, continuando o slide anterior.
+      </p>
+      <p className="tv-sub">👀 Quem vai apresentar: não espie o celular dos outros!</p>
+      <ul className="tv-people">
+        {online.map((p) => (
+          <Person key={p.id} p={p} mark={<span className={`tv-ready${w.submitted.includes(p.id) ? " tv-ready-on" : ""}`}>{w.submitted.includes(p.id) ? "✅ entregou" : "✏️ escrevendo…"}</span>} />
+        ))}
+      </ul>
+    </main>
+  );
+}
+
+export function TvIntro({ state }: ViewProps) {
+  const p = state.presentation!;
+  const presenter = who(state, p.presenterId);
+  const assistant = who(state, p.assistantId);
+  return (
+    <main className="tv-stage tv-center-stage">
+      <p className="tv-sub">
+        Apresentação {p.deckIndex + 1} de {p.decks}
+      </p>
+      <h2 className="tv-title">🎤 Quem apresenta</h2>
+      {presenter && (
+        <div className="tv-spot">
+          <Avatar avatar={presenter.avatar} name={presenter.nickname} size={160} />
+          <span className="tv-spot-name">{presenter.nickname}</span>
+        </div>
+      )}
+      <p className="tv-sub">
+        Você vai ver os slides pela primeira vez, ao vivo. Improvise! Olhe para a TV e peça o próximo slide ao assistente: <b>{assistant?.avatar} {assistant?.nickname}</b>.
+      </p>
+      <p className="tv-sub">A plateia pode votar para pular o slide pelo celular.</p>
+    </main>
+  );
+}
+
+export function TvPresenting({ state }: ViewProps) {
+  const p = state.presentation!;
+  const presenter = who(state, p.presenterId);
+  const assistant = who(state, p.assistantId);
+  const slide = p.slide;
+  const author = slide ? who(state, slide.authorId) : undefined;
+  return (
+    <main className="tv-show">
+      <div className="tv-slide" key={`${p.deckIndex}-${p.slideIndex}`}>
+        <span className="tv-slide-emoji" aria-hidden="true">
+          {slide?.emoji}
+        </span>
+        <h2 className="tv-slide-title">{slide?.title}</h2>
+        {slide?.caption && <p className="tv-slide-caption">{slide.caption}</p>}
+      </div>
+      <footer className="tv-bar">
+        <span>
+          🎤 <b>{presenter?.nickname}</b>
+        </span>
+        <span>
+          🖱️ assistente: <b>{assistant?.nickname}</b>
+        </span>
+        <span>
+          Slide {p.slideIndex + 1}/{p.slideCount}
+          {author ? ` · feito por ${author.nickname}` : ""}
+        </span>
+        <span className="tv-skip" title="Votos para pular o slide">
+          ⏭ {p.skipVotes.length}/{p.skipNeeded}
+        </span>
+      </footer>
+    </main>
+  );
+}
+
+export function TvEnded({ state }: ViewProps) {
+  return (
+    <main className="tv-stage tv-center-stage">
+      <h2 className="tv-title">🎉 Fim da apresentação!</h2>
+      <p className="tv-sub">Todo mundo apresentou. Para jogar de novo com a mesma turma, toquem em “Jogar de novo” no celular.</p>
+      <ol className="tv-order">
+        {state.order.map((id) => {
+          const p = who(state, id);
+          return p ? (
+            <li key={id}>
+              <Avatar avatar={p.avatar} name={p.nickname} size={56} /> {p.nickname}
+            </li>
+          ) : null;
+        })}
+      </ol>
+    </main>
+  );
+}

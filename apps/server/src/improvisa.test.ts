@@ -4,16 +4,21 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client, type Room } from "@colyseus/sdk";
-import { IMPROVISA_ROOM, type PublicRoomState, type ServerMessages } from "@cronobeat/improvisa";
+import { IMPROVISA_ROOM, type PublicRoomState, type ServerMessages, type WritingTask } from "@cronobeat/improvisa";
 import { startApp, type RunningApp } from "./app.js";
 import { StaticPreviewResolver } from "./preview.js";
 
 class Seat {
   state: PublicRoomState | undefined;
+  /** Tarefas privadas recebidas (a última é a vigente; null = nada a fazer). */
+  tasks: (WritingTask | null)[] = [];
+  errors: string[] = [];
   token = "";
   playerId = "";
   constructor(public room: Room) {
     room.onMessage("state", (m: ServerMessages["state"]) => (this.state = m.state));
+    room.onMessage("task", (m: WritingTask | null) => this.tasks.push(m));
+    room.onMessage("error", (m: ServerMessages["error"]) => this.errors.push(m.code));
     room.onMessage("welcome", (m: ServerMessages["welcome"]) => {
       this.token = m.reconnectToken;
       this.playerId = m.playerId ?? "";
@@ -37,7 +42,13 @@ const client = () => new Client(app.url.replace(/^http/, "ws"));
 
 beforeAll(async () => {
   dataDir = await mkdtemp(join(tmpdir(), "improvisa-test-"));
-  app = await startApp({ port: 0, dataDir, previews: new StaticPreviewResolver(), tickMs: 25 });
+  app = await startApp({
+    port: 0,
+    dataDir,
+    previews: new StaticPreviewResolver(),
+    tickMs: 25,
+    improvisaTimings: { genreVoteMs: 600, rouletteMs: 200, writingMs: 5000, introMs: 200 },
+  });
 });
 
 afterAll(async () => {
@@ -119,5 +130,90 @@ describe("sala do Improvisa", () => {
     const again = new Seat(await client().joinById(code, { role: "tv", reconnectToken: token }));
     await waitFor(() => again.state?.tvConnected === true, "TV de volta");
     expect(again.state?.code).toBe(code);
+  });
+});
+
+describe("partida completa", () => {
+  it("da votação do gênero até o fim, sem vazar slides", async () => {
+    const tv = await createTv();
+    const code = tv.state!.code;
+    const players = [await joinPlayer(code, "Ana"), await joinPlayer(code, "Beto"), await joinPlayer(code, "Cris")];
+    const byId = new Map(players.map((p) => [p.playerId, p]));
+    const lastTask = (p: Seat) => p.tasks[p.tasks.length - 1] ?? null;
+
+    // Pronto de todos → votação do gênero
+    for (const p of players) p.room.send("ready", { ready: true });
+    await waitFor(() => tv.state?.phase === "genreVote", "votação do gênero");
+    const options = tv.state!.genreVote!.options;
+    expect(options).toHaveLength(5);
+    for (const p of players) p.room.send("vote", { genreId: options[0]!.id });
+    await waitFor(() => tv.state?.phase === "roulette", "roleta");
+    expect(tv.state?.genre?.id).toBe(options[0]!.id);
+
+    // Criação: cada um recebe a própria tarefa (e a TV nenhuma)
+    await waitFor(() => tv.state?.phase === "writing", "criação");
+    await waitFor(() => players.every((p) => lastTask(p)?.round === 1), "tarefas da rodada 1");
+    expect(tv.tasks).toEqual([]);
+    for (const p of players) {
+      const t = lastTask(p)!;
+      expect(t.theme).toBeTruthy();
+      expect(t.deckOwnerId).not.toBe(p.playerId);
+    }
+    for (const p of players) p.room.send("submit", { title: `Slide 1 de ${p.playerId}`, caption: "", emoji: "🕷️" });
+    await waitFor(() => players.every((p) => lastTask(p)?.round === 2), "rodada 2");
+    for (const p of players) {
+      const t = lastTask(p)!;
+      expect(t.previous?.title).toMatch(/^Slide 1 de /);
+      expect(t.previous?.authorId).not.toBe(p.playerId);
+    }
+    expect(JSON.stringify(tv.state)).not.toContain("Slide 1 de");
+    for (const p of players) p.room.send("submit", { title: `Slide 2 de ${p.playerId}`, caption: "vira!", emoji: "🦸" });
+
+    // Apresentação: a TV só vê o slide da vez
+    await waitFor(() => tv.state?.phase === "intro", "abertura");
+    await waitFor(() => tv.state?.phase === "presenting", "apresentação");
+    for (let deck = 0; deck < 3; deck++) {
+      const p = tv.state!.presentation!;
+      expect(p.deckIndex).toBe(deck);
+      expect(p.slide?.title).toMatch(/^Slide 1 de /);
+      expect(JSON.stringify(tv.state)).not.toContain("Slide 2 de");
+      const presenter = byId.get(p.presenterId)!;
+      const assistant = byId.get(p.assistantId)!;
+      // quem não é assistente não passa slide
+      presenter.room.send("next", {});
+      await waitFor(() => presenter.errors.includes("not_allowed"), "recusou o apresentador");
+      assistant.room.send("next", {});
+      await waitFor(() => tv.state?.presentation?.slideIndex === 1 && tv.state.presentation.deckIndex === deck, "slide 2");
+      expect(tv.state?.presentation?.slide?.title).toMatch(/^Slide 2 de /);
+      assistant.room.send("next", {});
+      if (deck < 2) await waitFor(() => tv.state?.presentation?.deckIndex === deck + 1 && tv.state.phase === "presenting", "próxima apresentação");
+    }
+    await waitFor(() => tv.state?.phase === "ended", "fim");
+
+    // Jogar de novo
+    players[0]!.room.send("restart", {});
+    await waitFor(() => tv.state?.phase === "lobby" && tv.state.players.length === 3, "de volta ao lobby");
+  });
+
+  it("pular slide por maioria simples e quem chega tarde não entra", async () => {
+    const tv = await createTv();
+    const code = tv.state!.code;
+    const players = [await joinPlayer(code, "Ana"), await joinPlayer(code, "Beto"), await joinPlayer(code, "Cris")];
+    for (const p of players) p.room.send("ready", { ready: true });
+    await expect(client().joinById(code, { role: "player", nickname: "Atrasado", avatar: "🐙" })).rejects.toThrow(/começou/i);
+    await waitFor(() => tv.state?.phase === "writing", "criação", 8000);
+    for (let r = 1; r <= 2; r++) {
+      await waitFor(() => players.every((p) => p.tasks[p.tasks.length - 1]?.round === r), `tarefas ${r}`);
+      for (const p of players) p.room.send("submit", { title: `R${r}`, caption: "", emoji: "🙂" });
+    }
+    await waitFor(() => tv.state?.phase === "presenting", "apresentação");
+    const pres = tv.state!.presentation!;
+    const audience = players.filter((p) => p.playerId !== pres.presenterId);
+    expect(pres.skipNeeded).toBe(2);
+    audience[0]!.room.send("skip", {});
+    await waitFor(() => tv.state?.presentation?.skipVotes.length === 1, "1 voto");
+    expect(tv.state?.presentation?.slideIndex).toBe(0);
+    audience[1]!.room.send("skip", {});
+    await waitFor(() => tv.state?.presentation?.slideIndex === 1, "pulou");
   });
 });

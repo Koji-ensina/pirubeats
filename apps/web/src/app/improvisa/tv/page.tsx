@@ -2,9 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { QRCodeSVG } from "qrcode.react";
-import { missingPlayers } from "@cronobeat/improvisa";
-import { Avatar } from "@/components/Avatar";
+import { TvEnded, TvGenreVote, TvIntro, TvLobby, TvPresenting, TvRoulette, TvWriting } from "@/components/improvisa/TvViews";
 import { ImprovisaConnection, friendlyError, loadSeat, useConnection } from "@/lib/improvisa/connection";
 
 /** Telão: cria a sala, mostra o QR code e quem já entrou. Também é a rota curta para digitar na TV. */
@@ -79,50 +77,17 @@ export default function TvPage() {
     );
   }
 
-  const missing = missingPlayers(state);
-  const host = joinUrl.replace(/^https?:\/\//, "").replace(/\/p\/[A-Z]+$/, "/entrar");
-
+  const view = { state, clockOffset: snap.clockOffset };
   return (
-    <main className="tv">
+    <>
       {snap.status === "reconnecting" && <div className="tv-warn">Reconectando ao servidor…</div>}
-      <section className="tv-left" aria-label="Como entrar">
-        <h1 className="imp-logo">
-          Impro<span>visa</span>
-        </h1>
-        <div className="tv-qr">{joinUrl && <QRCodeSVG value={joinUrl} size={512} level="M" marginSize={0} />}</div>
-        <div className="tv-code" aria-label={`Código da sala: ${state.code.split("").join(" ")}`}>
-          {state.code}
-        </div>
-        <p className="tv-url">
-          Leia o QR code ou abra <b>{host}</b> no celular e digite o código.
-        </p>
-      </section>
-
-      <section className="tv-right" aria-live="polite">
-        <h2 className="tv-title">📱 Peguem o celular e entrem na sala!</h2>
-        <p className="tv-sub">Quem vai jogar aparece aqui. Daqui a pouco a TV mostra tudo e vocês controlam pelo celular.</p>
-
-        {state.players.length === 0 ? (
-          <div className="tv-empty">Esperando o primeiro jogador entrar…</div>
-        ) : (
-          <ul className="tv-people">
-            {state.players.map((p) => (
-              <li key={p.id} className={`tv-person${p.connected ? "" : " tv-person-off"}`}>
-                <Avatar avatar={p.avatar} name={p.nickname} size={96} />
-                <span className="tv-pname">{p.nickname}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {missing > 0 ? (
-          <p className="tv-status">
-            ⏳ {missing === 1 ? "Falta 1 pessoa" : `Faltam ${missing} pessoas`} (mínimo {state.minPlayers}, até {state.maxPlayers})
-          </p>
-        ) : (
-          <p className="tv-status tv-status-ready">✅ Já dá para jogar! Próximo passo: votação do gênero (em construção)</p>
-        )}
-      </section>
-    </main>
+      {state.phase === "lobby" && <TvLobby state={state} joinUrl={joinUrl} />}
+      {state.phase === "genreVote" && <TvGenreVote {...view} />}
+      {state.phase === "roulette" && <TvRoulette {...view} />}
+      {state.phase === "writing" && <TvWriting {...view} />}
+      {state.phase === "intro" && <TvIntro {...view} />}
+      {state.phase === "presenting" && <TvPresenting {...view} />}
+      {state.phase === "ended" && <TvEnded {...view} />}
+    </>
   );
 }

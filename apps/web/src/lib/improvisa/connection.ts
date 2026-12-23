@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { Client, type Room } from "@colyseus/sdk";
-import { IMPROVISA_ROOM, type JoinOptions, type PublicRoomState, type ServerMessages } from "@cronobeat/improvisa";
+import { IMPROVISA_ROOM, type ClientMessages, type ClientMessageType, type JoinOptions, type PublicRoomState, type ServerMessages, type WritingTask } from "@cronobeat/improvisa";
 import { serverHttpUrl, serverUrl } from "@/lib/connection";
 
 export type ConnStatus = "connecting" | "open" | "reconnecting" | "closed";
@@ -11,9 +11,15 @@ export interface Snapshot {
   status: ConnStatus;
   state: PublicRoomState | null;
   playerId: string | null;
+  /** Tarefa privada de criação de slide (só celulares de jogadores). */
+  task: WritingTask | null;
+  /** serverNow - Date.now() quando o último estado chegou (para os cronômetros). */
+  clockOffset: number;
+  /** Último erro enviado pelo servidor (para um aviso curto). */
+  lastError: { message: string; at: number } | null;
 }
 
-const EMPTY: Snapshot = { status: "connecting", state: null, playerId: null };
+const EMPTY: Snapshot = { status: "connecting", state: null, playerId: null, task: null, clockOffset: 0, lastError: null };
 
 /* ------------------------------------------------------------------ */
 /* Lugar guardado no navegador (para voltar depois de recarregar).      */
@@ -163,7 +169,8 @@ export class ImprovisaConnection {
   private attach(room: Room) {
     this.room = room;
     this.patch({ status: "open" });
-    room.onMessage("state", (msg: ServerMessages["state"]) => this.patch({ state: msg.state }));
+    room.onMessage("state", (msg: ServerMessages["state"]) => this.patch({ state: msg.state, clockOffset: msg.serverNow - Date.now() }));
+    room.onMessage("task", (task: ServerMessages["task"]) => this.patch({ task }));
     room.onMessage("welcome", (msg: ServerMessages["welcome"]) => {
       this.token = msg.reconnectToken;
       this.patch({ playerId: msg.playerId ?? null });
@@ -174,7 +181,7 @@ export class ImprovisaConnection {
         avatar: this.options.avatar,
       });
     });
-    room.onMessage("error", () => {});
+    room.onMessage("error", (msg: ServerMessages["error"]) => this.patch({ lastError: { message: msg.message, at: Date.now() } }));
     room.onLeave(() => {
       if (this.leaving) {
         this.patch({ status: "closed" });
@@ -197,6 +204,10 @@ export class ImprovisaConnection {
     } catch {
       setTimeout(() => void this.tryReconnect(attempt + 1), 5000);
     }
+  }
+
+  send<T extends ClientMessageType>(type: T, body: ClientMessages[T]): void {
+    this.room?.send(type, body);
   }
 
   /** Sai da sala de vez e esquece o lugar guardado (só se ainda for o desta conexão). */
