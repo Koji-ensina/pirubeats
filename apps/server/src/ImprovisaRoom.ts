@@ -9,6 +9,7 @@ import {
   tick,
   toPublic,
   type Action,
+  type ChaosKind,
   type ClientMessageType,
   type ClientMessages,
   type Effect,
@@ -45,7 +46,7 @@ export interface ImprovisaServices {
   log?: (...args: unknown[]) => void;
 }
 
-const CLIENT_MESSAGES: ClientMessageType[] = ["ping", "ready", "vote", "submit", "next", "skip", "restart"];
+const CLIENT_MESSAGES: ClientMessageType[] = ["ping", "ready", "vote", "submit", "next", "skip", "restart", "chat", "react", "chaos"];
 
 /** Erro recusando a entrada: o Colyseus leva a mensagem ao navegador. */
 class JoinRefused extends Error {
@@ -214,6 +215,15 @@ export class ImprovisaRoom extends Room {
       case "skip":
       case "restart":
         action = { type, playerId };
+        break;
+      case "chat":
+        action = { type: "chat", playerId, text: body.text };
+        break;
+      case "react":
+        action = { type: "react", playerId, emoji: body.emoji };
+        break;
+      case "chaos":
+        action = { type: "chaos", playerId, kind: body.kind as ChaosKind, emoji: body.emoji };
         break;
       default:
         return;

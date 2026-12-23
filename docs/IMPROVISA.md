@@ -38,6 +38,17 @@ Rodar: `npm run dev:server` e `npm run dev:web`, depois `BASE=http://localhost:3
 - **Segredo:** o servidor só manda a cada autor a própria tarefa (o destino da virada só vai ao autor da rodada dela) e à sala só o slide da vez.
 - **Moderação básica:** apelidos com palavrões são recusados e palavrões nos slides viram `m****` (`moderation.ts`). O aviso "o que você escrever aparece na TV" fica na tela de criação.
 
+### Chat da live e caos da plateia (M2)
+
+- **Chat:** durante as apresentações, cada jogador manda mensagens de até 80 caracteres e reações rápidas (😂 🔥 👏 💀 ❤️ 🤯) pelo celular. Na TV, no canto de baixo, as mensagens aparecem sobre o slide (fundo escuro translúcido, somem em 16 s) e as reações sobem pela tela. Há intervalo de 1,2 s entre mensagens do mesmo jogador, o texto passa pelo filtro de palavrões e só as últimas 40 ficam no estado.
+- **Espectadores fantasmas:** se ninguém falar por 9 s num slide, um fantasma ("Tia do Zap", "Cunhado Palpiteiro"…) solta uma das 14 provocações do gênero, com o título do slide no lugar de `{slide}`. Não repete frases e se cala enquanto a plateia conversa.
+- **Caos (plateia, 15 s de espera por jogador; o apresentador não participa):** 📌 fixa uma pergunta do gênero no alto da TV por 12 s; 🌧️ chuva de emojis; ⏪ volta um slide (e reinicia o relógio dele).
+- Tudo isso vive no motor (`apply`/`tick`), com testes em `game.test.ts` e no teste de integração do servidor.
+
+## Demonstração jogável (um aparelho só)
+
+`packages/improvisa/demo/` tem uma página que roda **o mesmo motor do servidor dentro do navegador**: a TV e quatro celulares aparecem na mesma tela, você joga no primeiro e bots jogam nos outros (dá para desligar o 🤖 e controlar qualquer um). Serve para ver e testar o jogo sem montar sala. Para gerar os arquivos: `node packages/improvisa/demo/build.mjs` (saem em `packages/improvisa/demo/dist/`, que não vai para o git). Para jogar de verdade com celulares é preciso o servidor Colyseus e o site rodando (`npm run dev:server` e `npm run dev`, mesma rede Wi-Fi) ou publicados numa hospedagem.
+
 ## Conteúdo dos gêneros
 
 12 gêneros em `packages/improvisa/src/content/*.ts`: Documentário, Terror, Pitch de startup, Aula de escola, Fofoca, Receita de cozinha, Narração de esporte, Roteiro de viagem, Teleshopping, Telejornal, Reality show e Origem de super-herói. Cada um tem frase de apresentação, 24 temas, 20 viradas, 14 provocações da plateia (para o chat do M2, com `{slide}`) e 5 histórias de exemplo com 6 slides montados (360 no total). A régua de qualidade é `content.test.ts`. A galeria `/improvisa/exemplos` mostra tudo. Os destinos de virada, comuns a todos os gêneros, ficam em `pivots.ts`.
@@ -46,7 +57,7 @@ Como foi feito: 5 agentes em sequência (mecânica e mercado → referências �
 
 ## Próximos marcos
 
-- **M2:** chat da live sobre a apresentação, reações (⭐ 👍 😂 🔥), espectadores fantasmas (já temos as `prompts` de cada gênero) e outras ferramentas de caos da plateia.
+- **M2 (feito):** chat da live, reações, espectadores fantasmas com as provocações do gênero e caos da plateia. Falta o fantasma por IA (Claude Haiku) e mais ferramentas de caos.
 - **M3:** resultado (estrelas, melhor slide, melhor virada) e revelação da corrente com os autores, estilo Gartic Phone. O resto da lista de correções P1/P2 da pesquisa (ajuda ao apresentador, rascunho do slide, entrada tardia como plateia) também cabe aqui.
 - **M4:** imagens além de emoji, mais gêneros e temas, IA nas mensagens do sistema.
 

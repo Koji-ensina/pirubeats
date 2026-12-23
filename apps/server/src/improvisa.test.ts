@@ -223,6 +223,16 @@ describe("partida completa", () => {
     const pres = tv.state!.presentation!;
     const audience = players.filter((p) => p.playerId !== pres.presenterId);
     expect(pres.skipNeeded).toBe(2);
+    // chat da live: mensagem, reação e caos chegam à TV; o apresentador não causa caos
+    audience[1]!.room.send("chat", { text: "Boa, " + "x".repeat(200) });
+    await waitFor(() => tv.state?.feed.some((f) => f.kind === "chat" && f.text.startsWith("Boa, ")), "mensagem no chat");
+    expect(tv.state!.feed.find((f) => f.kind === "chat")!.text.length).toBeLessThanOrEqual(80);
+    audience[0]!.room.send("react", { emoji: "🔥" });
+    await waitFor(() => tv.state?.feed.some((f) => f.kind === "reaction"), "reação");
+    players.find((p) => p.playerId === pres.presenterId)!.room.send("chaos", { kind: "pin" });
+    audience[0]!.room.send("chaos", { kind: "pin" });
+    await waitFor(() => !!tv.state?.presentation?.pinned, "pergunta fixada");
+    expect(tv.state?.presentation?.pinned?.text).toBeTruthy();
     await new Promise((r) => setTimeout(r, 90)); // passa do tempo mínimo do slide
     audience[0]!.room.send("skip", {});
     await waitFor(() => tv.state?.presentation?.skipVotes.length === 1, "1 voto");

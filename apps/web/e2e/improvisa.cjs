@@ -184,6 +184,23 @@ function check(cond, msg) {
       await shot(assistant, "cel-assistente");
       await shot(await findBy(/Pular este slide/), "cel-plateia");
     }
+    if (deck === 0) {
+      // chat da live: mensagem, reação, pergunta fixada e chuva de emojis aparecem na TV
+      const fan = await findBy(/Pular este slide/);
+      await fan.getByLabel("Mensagem do chat").fill("Que apresentação é essa?!");
+      await fan.getByRole("button", { name: "Enviar" }).click();
+      await tv.locator(".live-msg", { hasText: "Que apresentação é essa" }).waitFor({ timeout: 5000 });
+      check(true, "mensagem do chat aparece na TV");
+      await sleep(1400); // intervalo mínimo entre mensagens do mesmo jogador
+      await fan.getByRole("button", { name: "Reagir 🔥" }).click();
+      await tv.locator(".live-react", { hasText: "🔥" }).first().waitFor({ timeout: 5000 });
+      check(true, "reação sobe na TV");
+      await fan.getByRole("button", { name: /Fixar pergunta/ }).click();
+      await tv.locator(".live-pin").waitFor({ timeout: 5000 });
+      check(true, "pergunta fixada aparece no alto da TV");
+      await shot(tv, "tv-chat");
+      await shot(fan, "cel-chat");
+    }
     for (let slide = 1; slide < ROUNDS; slide++) {
       await assistant.getByRole("button", { name: /Próximo slide/ }).click(); // espera o tempo mínimo do slide sozinho
       await tv.locator(".tv-slide-title", { hasText: new RegExp(`Virada ${slide + 1}`) }).waitFor({ timeout: 10000 });

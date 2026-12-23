@@ -2,13 +2,17 @@ import { describe, expect, it } from "vitest";
 import { GAME, apply, createGame, currentTask, deckFor, pivotRound, tick, toPublic, type Action, type Effect, type GameState } from "./game";
 
 const T = {
+  ghostColdMs: 3000,
+  chatGapMs: 500,
+  chaosCooldownMs: 2000,
+  pinMs: 1500,
   genreVoteMs: 1000,
   rouletteMs: 1000,
   writingFirstMs: 1000,
   writingMs: 1000,
   lastCallMs: 300,
   introMs: 1000,
-  slideMs: 1000,
+  slideMs: 60_000,
   minSlideMs: 100,
   presenterGraceMs: 500,
 };
@@ -324,7 +328,7 @@ describe("apresentação", () => {
     let s = toPresenting(["Ana", "Beto", "Cris"]);
     const ends = s.room.presentation!.slideEndsAt!;
     expect(s.room.phaseEndsAt).toBe(ends);
-    expect(tick(s, ends - 1).state).toBe(s);
+    expect(tick(s, ends - 1).state.room.presentation!.slideIndex).toBe(0);
     s = tick(s, ends + 1).state;
     expect(s.room.presentation?.slideIndex).toBe(1);
     expect(s.room.presentation?.slideEndsAt).toBe(ends + 1 + T.slideMs);
@@ -413,5 +417,88 @@ describe("moderação", () => {
     w = run(w, { type: "submit", playerId: "p0", title: "Que merda é essa", caption: "vai se foder", emoji: "🙂" }).state;
     expect(w.submissions.p0!.title).toBe("Que m**** é essa");
     expect(w.submissions.p0!.caption).not.toMatch(/foder/);
+  });
+});
+
+describe("chat da live", () => {
+  function toPresenting(names: string[]): GameState {
+    let s = toWriting(names);
+    for (let r = 1; r <= GAME.rounds; r++) s = submitAll(s, `R${r}`);
+    return openSlides(s);
+  }
+
+  it("só abre durante as apresentações e limita o ritmo de cada jogador", () => {
+    const lobbyState = toWriting(["Ana", "Beto", "Cris"]);
+    expect(apply(lobbyState, { type: "chat", playerId: "p0", text: "oi" }, later()).error?.code).toBe("not_allowed");
+    let s = toPresenting(["Ana", "Beto", "Cris"]);
+    const t = later(100);
+    s = run(s, { type: "chat", playerId: "p0", text: "  Que   slide é esse?  " }, t).state;
+    expect(s.room.feed.at(-1)).toMatchObject({ kind: "chat", name: "Ana", text: "Que slide é esse?" });
+    expect(apply(s, { type: "chat", playerId: "p0", text: "de novo" }, t + 100).error?.code).toBe("not_allowed"); // rápido demais
+    expect(apply(s, { type: "chat", playerId: "p0", text: "   " }, t + 900).error?.code).toBe("bad_request");
+    s = run(s, { type: "chat", playerId: "p0", text: "de novo" }, t + 900).state;
+    expect(s.room.feed).toHaveLength(2);
+  });
+
+  it("mascara palavrão, corta o texto e aceita só reações permitidas", () => {
+    let s = toPresenting(["Ana", "Beto", "Cris"]);
+    s = run(s, { type: "chat", playerId: "p1", text: "que merda " + "a".repeat(200) }, later()).state;
+    expect(s.room.feed.at(-1)!.text.length).toBeLessThanOrEqual(80);
+    expect(s.room.feed.at(-1)!.text).toMatch(/^que m\*+/);
+    expect(apply(s, { type: "react", playerId: "p1", emoji: "💣" }, later()).error?.code).toBe("bad_request");
+    s = run(s, { type: "react", playerId: "p1", emoji: "😂" }, later()).state;
+    expect(s.room.feed.at(-1)).toMatchObject({ kind: "reaction", text: "😂" });
+  });
+
+  it("mantém só as últimas 40 mensagens", () => {
+    let s = toPresenting(["Ana", "Beto", "Cris"]);
+    for (let i = 0; i < 60; i++) s = run(s, { type: "chat", playerId: `p${i % 3}`, text: `m${i}` }, later(600)).state;
+    expect(s.room.feed).toHaveLength(40);
+    expect(s.room.feed.at(-1)!.text).toBe("m59");
+    const ids = s.room.feed.map((f) => f.id);
+    expect(ids).toEqual([...ids].sort((a, b) => a - b));
+  });
+
+  it("espectador fantasma puxa assunto quando o chat esfria, sem repetir e sem falar por cima da plateia", () => {
+    let s = toPresenting(["Ana", "Beto", "Cris"]);
+    const start = s.room.presentation!.slideEndsAt! - T.slideMs;
+    expect(tick(s, start + 2000).state).toBe(s); // ainda cedo
+    s = tick(s, start + T.ghostColdMs + 1).state;
+    expect(s.room.feed).toHaveLength(1);
+    const first = s.room.feed[0]!;
+    expect(first.kind).toBe("ghost");
+    expect(first.text).not.toContain("{slide}");
+    // conversa da plateia segura o fantasma
+    const t = start + T.ghostColdMs + 500;
+    s = run(s, { type: "chat", playerId: "p0", text: "kkk" }, t).state;
+    expect(tick(s, t + 2000).state).toBe(s);
+    // esfriou de novo: outro fantasma, com outra frase
+    s = tick(s, t + T.ghostColdMs + 1).state;
+    const ghosts = s.room.feed.filter((f) => f.kind === "ghost");
+    expect(ghosts).toHaveLength(2);
+    expect(ghosts[1]!.text).not.toBe(ghosts[0]!.text);
+  });
+
+  it("caos: pergunta fixada some sozinha, chuva de emojis e voltar slide, com tempo de espera", () => {
+    let s = toPresenting(["Ana", "Beto", "Cris", "Dani"]);
+    const p = s.room.presentation!;
+    const audience = s.seats.filter((id) => id !== p.presenterId);
+    expect(apply(s, { type: "chaos", playerId: p.presenterId, kind: "pin" }, later()).error?.code).toBe("not_allowed");
+    const t = later(100);
+    s = run(s, { type: "chaos", playerId: audience[0]!, kind: "pin" }, t).state;
+    expect(s.room.presentation!.pinned?.text).toBeTruthy();
+    expect(s.room.presentation!.pinned!.until).toBe(t + T.pinMs);
+    expect(apply(s, { type: "chaos", playerId: audience[0]!, kind: "rain" }, t + 100).error?.code).toBe("not_allowed"); // tempo de espera
+    s = tick(s, t + T.pinMs + 1).state;
+    expect(s.room.presentation!.pinned).toBeNull();
+    s = run(s, { type: "chaos", playerId: audience[1]!, kind: "rain", emoji: "🦆" }, t + 100).state;
+    expect(s.room.feed.at(-1)).toMatchObject({ kind: "rain", text: "🦆" });
+    // voltar no primeiro slide não faz nada; depois de avançar, volta
+    expect(apply(s, { type: "chaos", playerId: audience[2]!, kind: "back" }, t + 200).error?.code).toBe("not_allowed");
+    s = run(s, { type: "next", playerId: p.assistantId }, later(300)).state;
+    expect(s.room.presentation!.slideIndex).toBe(1);
+    s = run(s, { type: "chaos", playerId: audience[2]!, kind: "back" }, later(100)).state;
+    expect(s.room.presentation!.slideIndex).toBe(0);
+    expect(s.room.presentation!.skipVotes).toEqual([]);
   });
 });

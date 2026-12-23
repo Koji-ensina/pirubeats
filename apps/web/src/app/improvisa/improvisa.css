@@ -212,3 +212,30 @@ a.imp-mode:active { transform: translateY(5px); box-shadow: 0 3px 0 var(--imp-in
 .tv-timer-bar { height: 100%; background: var(--imp-coral); transition: width 0.1s linear; }
 .tv-timer-low { background: #ff4d6d; }
 .imp-prompt-pivot { background: #ff8a6a; }
+
+/* ---- chat da live (M2) ---- */
+.tv-show { position: relative; overflow: hidden; }
+.live { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.live-lines { position: absolute; left: 1.6vw; bottom: 11vh; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.5vh; width: 44vw; }
+.live-msg { display: flex; align-items: baseline; gap: 0.5vw; padding: 0.5vh 1vw; border-radius: 1.4rem; background: rgba(30, 20, 40, 0.72); color: #fff; width: fit-content; max-width: 100%; font-size: clamp(0.9rem, min(1.5vw, 2.6vh), 1.8rem); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); animation: live-in 0.4s ease-out; backdrop-filter: blur(2px); }
+.live-msg > * { flex: none; }
+.live-msg > span:last-child { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.live-msg b { color: #ffd166; white-space: nowrap; }
+.live-k-ghost { background: rgba(90, 60, 170, 0.78); font-style: italic; }
+.live-k-ghost b::after { content: " 👻"; font-style: normal; }
+.live-k-system { background: rgba(200, 80, 50, 0.78); }
+.live-ava { font-style: normal; }
+.live-pin { position: absolute; top: 2vh; left: 50%; transform: translateX(-50%); max-width: 70vw; padding: 1.2vh 2vw; border-radius: 1.2rem; background: #ffd166; color: #2d1b3d; font-size: clamp(1.1rem, min(2.2vw, 3.8vh), 2.6rem); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); animation: live-drop 0.5s ease-out; text-align: center; }
+.live-react { position: absolute; bottom: 8vh; font-size: clamp(2rem, 5vw, 5rem); animation: live-float 3.3s ease-out forwards; }
+.live-rain { position: absolute; top: -8vh; font-size: clamp(2rem, 4.5vw, 4.5rem); animation: live-fall 3s linear forwards; }
+@keyframes live-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes live-drop { from { opacity: 0; transform: translate(-50%, -30px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes live-float { from { opacity: 1; transform: translateY(0) scale(0.8); } to { opacity: 0; transform: translateY(-60vh) scale(1.3); } }
+@keyframes live-fall { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(115vh) rotate(360deg); opacity: 0.9; } }
+@media (prefers-reduced-motion: reduce) { .live-react, .live-rain { animation-duration: 0.01s; } }
+.imp-reacts { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; margin: 0.4rem 0 0.8rem; }
+.imp-react { font-size: 1.7rem; background: rgba(255, 255, 255, 0.12); border: 0; border-radius: 0.9rem; padding: 0.4rem 0.7rem; cursor: pointer; }
+.imp-react:active { transform: scale(1.2); }
+.imp-chat-form { display: flex; gap: 0.5rem; }
+.imp-chat-form .input { flex: 1; min-width: 0; }
+.imp-chaos { display: flex; flex-direction: column; gap: 0.5rem; }

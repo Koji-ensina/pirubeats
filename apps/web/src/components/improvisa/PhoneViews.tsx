@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { SLIDE_LIMITS, genreById, missingPlayers, type PublicPlayer, type PublicRoomState, type WritingTask } from "@cronobeat/improvisa";
+import { useEffect, useState, type FormEvent } from "react";
+import { CHAT, SLIDE_LIMITS, genreById, missingPlayers, type PublicPlayer, type PublicRoomState, type WritingTask } from "@cronobeat/improvisa";
 import { Avatar } from "@/components/Avatar";
 import type { ImprovisaConnection } from "@/lib/improvisa/connection";
 import { useCountdown } from "@/lib/improvisa/useCountdown";
@@ -258,6 +258,59 @@ export function PhoneIntro({ state, me }: Props) {
   );
 }
 
+/** Chat da live no celular: reações, mensagem e ferramentas de caos. */
+function PhoneChat({ conn, state, clockOffset }: Props) {
+  const [text, setText] = useState("");
+  const [busyUntil, setBusyUntil] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(id);
+  }, []);
+  void clockOffset;
+  const cooling = now < busyUntil;
+  const chaos = (kind: "pin" | "rain" | "back") => {
+    setBusyUntil(Date.now() + 15_000);
+    conn.send("chaos", { kind });
+  };
+  const send = (e: FormEvent) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    conn.send("chat", { text });
+    setText("");
+  };
+  return (
+    <section className="imp-card">
+      <h2 className="imp-h2">💬 Chat da live</h2>
+      <div className="imp-reacts">
+        {CHAT.reactions.map((emoji) => (
+          <button key={emoji} type="button" className="imp-react" aria-label={`Reagir ${emoji}`} onClick={() => conn.send("react", { emoji })}>
+            {emoji}
+          </button>
+        ))}
+      </div>
+      <form className="imp-chat-form" onSubmit={send}>
+        <input className="input" value={text} maxLength={CHAT.textMax} placeholder="Mande uma mensagem pra TV…" aria-label="Mensagem do chat" onChange={(e) => setText(e.target.value)} />
+        <button className="imp-btn" type="submit" disabled={!text.trim()}>
+          Enviar
+        </button>
+      </form>
+      <p className="imp-hint">Caos da plateia {cooling ? "(esperando um pouco…)" : ""}</p>
+      <div className="imp-chaos">
+        <button className="imp-btn" type="button" disabled={cooling} onClick={() => chaos("pin")}>
+          📌 Fixar pergunta
+        </button>
+        <button className="imp-btn" type="button" disabled={cooling} onClick={() => chaos("rain")}>
+          🌧️ Chuva de emojis
+        </button>
+        <button className="imp-btn" type="button" disabled={cooling || state.presentation?.slideIndex === 0} onClick={() => chaos("back")}>
+          ⏪ Voltar slide
+        </button>
+      </div>
+    </section>
+  );
+}
+
 export function PhonePresenting({ conn, state, me, clockOffset }: Props) {
   const p = state.presentation!;
   const presenter = who(state, p.presenterId);
@@ -299,6 +352,7 @@ export function PhonePresenting({ conn, state, me, clockOffset }: Props) {
           {p.skipVotes.length} de {p.skipNeeded} votos para pular
         </p>
       </section>
+      <PhoneChat conn={conn} state={state} me={me} clockOffset={clockOffset} />
     </>
   );
 }

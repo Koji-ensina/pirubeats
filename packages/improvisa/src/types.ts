@@ -40,6 +40,39 @@ export interface Slide {
 
 export const SLIDE_LIMITS = { title: 40, caption: 90 } as const;
 
+/** Chat da live: mensagens, reações, chuva de emojis e "espectadores fantasmas" do sistema. */
+export const CHAT = {
+  textMax: 80,
+  feedSize: 40,
+  /** Reações rápidas permitidas. */
+  reactions: ["😂", "🔥", "👏", "💀", "❤️", "🤯"],
+  /** Emojis da chuva (caos). */
+  rain: ["🎉", "🍕", "💩", "🦆", "🔥", "🌈", "👻", "🐸"],
+} as const;
+
+export type FeedKind = "chat" | "ghost" | "reaction" | "rain" | "system";
+
+export interface FeedItem {
+  /** Cresce a cada item: a TV usa para saber o que é novo. */
+  id: number;
+  kind: FeedKind;
+  /** Quem falou (apelido). Para fantasmas, o nome inventado. */
+  name: string;
+  avatar: string;
+  text: string;
+  /** Relógio do servidor. */
+  at: number;
+}
+
+/** Ferramentas de caos da plateia. */
+export type ChaosKind = "pin" | "rain" | "back";
+
+export interface PinnedQuestion {
+  text: string;
+  by: string;
+  until: number;
+}
+
 export interface PresentationPublic {
   /** Qual apresentação da partida (0 = primeira). */
   deckIndex: number;
@@ -58,6 +91,8 @@ export interface PresentationPublic {
   canAdvanceAt: number | null;
   skipVotes: string[];
   skipNeeded: number;
+  /** Pergunta fixada pela plateia no alto da TV (caos). */
+  pinned: PinnedQuestion | null;
 }
 
 /** Estado que todos (TV e celulares) recebem. Nunca carrega slides que ainda não foram mostrados. */
@@ -83,6 +118,8 @@ export interface PublicRoomState {
   /** Ordem das apresentações (id de quem apresenta). Vazio até o fim da criação. */
   order: string[];
   presentation: PresentationPublic | null;
+  /** Últimas mensagens e reações do chat da live. */
+  feed: FeedItem[];
 }
 
 export type ErrorCode =
@@ -137,6 +174,12 @@ export interface ClientMessages {
   skip: Record<string, never>;
   /** ended: volta ao lobby com os mesmos jogadores. */
   restart: Record<string, never>;
+  /** presenting/intro: mensagem no chat da live. */
+  chat: { text: string };
+  /** presenting: reação rápida (um dos emojis de CHAT.reactions). */
+  react: { emoji: string };
+  /** presenting: ferramenta de caos. `emoji` só vale para a chuva. */
+  chaos: { kind: ChaosKind; emoji?: string };
 }
 
 export type ClientMessageType = keyof ClientMessages;

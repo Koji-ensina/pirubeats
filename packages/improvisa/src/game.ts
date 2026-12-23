@@ -2,7 +2,7 @@ import { addPlayer, createRoomState, removePlayer, setPlayerConnected, setTvConn
 import { GENRES, genreById, toOption, type Genre } from "./genres";
 import { maskBadWords } from "./moderation";
 import { PIVOTS } from "./pivots";
-import { SLIDE_LIMITS, type ErrorCode, type GameMode, type PublicRoomState, type Slide, type WritingTask } from "./types";
+import { CHAT, SLIDE_LIMITS, type ChaosKind, type ErrorCode, type FeedItem, type FeedKind, type GameMode, type PublicRoomState, type Slide, type WritingTask } from "./types";
 
 /**
  * Regras do Improvisa como funções puras: `apply` e `tick` recebem o estado e devolvem outro (o original
@@ -29,6 +29,14 @@ export interface Timings {
   minSlideMs: number;
   /** Quanto tempo o apresentador pode ficar sem conexão antes de pularmos a vez dele. */
   presenterGraceMs: number;
+  /** Silêncio no chat (ms) a partir do qual um "espectador fantasma" puxa assunto. */
+  ghostColdMs: number;
+  /** Intervalo mínimo entre duas mensagens do mesmo jogador. */
+  chatGapMs: number;
+  /** Intervalo entre duas ferramentas de caos do mesmo jogador. */
+  chaosCooldownMs: number;
+  /** Quanto tempo a pergunta fixada fica na TV. */
+  pinMs: number;
 }
 
 export const DEFAULT_TIMINGS: Timings = {
@@ -41,6 +49,10 @@ export const DEFAULT_TIMINGS: Timings = {
   slideMs: 20_000,
   minSlideMs: 4_000,
   presenterGraceMs: 20_000,
+  ghostColdMs: 9_000,
+  chatGapMs: 1_200,
+  chaosCooldownMs: 15_000,
+  pinMs: 12_000,
 };
 
 export const GAME = {
@@ -89,6 +101,15 @@ export interface GameState {
   deckOrder: number[];
   /** Desde quando cada jogador está sem conexão (ms). */
   downSince: Record<string, number>;
+  feedSeq: number;
+  /** Última atividade humana no chat (ms); fantasmas só falam quando esfria. */
+  lastChatAt: number;
+  lastGhostAt: number;
+  /** Provocações já usadas pelos fantasmas nesta partida (índices). */
+  ghostUsed: number[];
+  /** Último chat/reação e última ferramenta de caos de cada jogador. */
+  chatAt: Record<string, number>;
+  chaosAt: Record<string, number>;
 }
 
 export type Action =
@@ -102,7 +123,10 @@ export type Action =
   | { type: "submit"; playerId: string; title: unknown; caption: unknown; emoji: unknown }
   | { type: "next"; playerId: string }
   | { type: "skip"; playerId: string }
-  | { type: "restart"; playerId: string };
+  | { type: "restart"; playerId: string }
+  | { type: "chat"; playerId: string; text: unknown }
+  | { type: "react"; playerId: string; emoji: unknown }
+  | { type: "chaos"; playerId: string; kind: ChaosKind; emoji?: unknown };
 
 export type Effect = { type: "task"; to: string; task: WritingTask | null };
 
@@ -130,6 +154,12 @@ export function createGame(opts: CreateOptions): GameState {
     submissions: {},
     deckOrder: [],
     downSince: {},
+    feedSeq: 0,
+    lastChatAt: 0,
+    lastGhostAt: 0,
+    ghostUsed: [],
+    chatAt: {},
+    chaosAt: {},
   };
 }
 
@@ -310,6 +340,7 @@ function beginIntro(s: GameState, index: number, now: number): void {
     canAdvanceAt: null,
     skipVotes: [],
     skipNeeded: 0,
+    pinned: null,
   };
   s.room.presentation.skipNeeded = skipNeeded(s);
 }
@@ -330,6 +361,7 @@ function showSlide(s: GameState, index: number, now: number): void {
     canAdvanceAt: now + s.timings.minSlideMs,
     skipVotes: [],
     skipNeeded: skipNeeded(s),
+    pinned: null,
   };
 }
 
@@ -373,6 +405,7 @@ function backToLobby(s: GameState): void {
     writing: null,
     order: [],
     presentation: null,
+    feed: [],
   };
   s.votes = {};
   s.seats = [];
@@ -439,6 +472,67 @@ const allSubmitted = (s: GameState): boolean => connectedIds(s).every((id) => id
 /* ------------------------------------------------------------------ */
 /* apply / tick                                                         */
 /* ------------------------------------------------------------------ */
+
+/* ------------------------------------------------------------------ */
+/* Chat da live, espectadores fantasmas e caos                          */
+/* ------------------------------------------------------------------ */
+
+const GHOSTS: { name: string; avatar: string }[] = [
+  { name: "Tia do Zap", avatar: "👵" },
+  { name: "Fantasma do Fundão", avatar: "👻" },
+  { name: "Cunhado Palpiteiro", avatar: "🧔" },
+  { name: "Crítico Chato", avatar: "🧐" },
+  { name: "Pipoca Premium", avatar: "🍿" },
+  { name: "Vizinho Curioso", avatar: "🪟" },
+  { name: "Estagiário Atento", avatar: "📝" },
+  { name: "Gato Moderador", avatar: "🐈" },
+];
+
+function pushFeed(s: GameState, kind: FeedKind, name: string, avatar: string, text: string, now: number): void {
+  const item: FeedItem = { id: ++s.feedSeq, kind, name, avatar, text, at: now };
+  s.room.feed = [...s.room.feed, item].slice(-CHAT.feedSize);
+}
+
+function chatOpen(s: GameState): boolean {
+  return s.room.phase === "presenting" || s.room.phase === "intro";
+}
+
+/** Pergunta/provocação do gênero, com o título do slide da vez no lugar de `{slide}`. */
+function genrePrompt(s: GameState, avoidRepeat: boolean): string | null {
+  const genre = s.room.genre ? genreById(s.room.genre.id) : undefined;
+  if (!genre || genre.prompts.length === 0) return null;
+  const slide = s.room.presentation?.slide?.title ?? "isso";
+  let pool = genre.prompts.map((_, i) => i);
+  if (avoidRepeat) {
+    const fresh = pool.filter((i) => !s.ghostUsed.includes(i));
+    if (fresh.length === 0) s.ghostUsed = [];
+    else pool = fresh;
+  }
+  const idx = pickOne(s, pool);
+  if (avoidRepeat) s.ghostUsed.push(idx);
+  return (genre.prompts[idx] as string).replaceAll("{slide}", slide);
+}
+
+/** Espectador fantasma: quando o chat esfria, solta uma provocação do gênero para ajudar o apresentador. */
+function ghostDue(s: GameState, now: number): boolean {
+  const p = s.room.presentation;
+  if (s.room.phase !== "presenting" || !p?.slide) return false;
+  const shownAt = (p.slideEndsAt ?? now) - s.timings.slideMs;
+  const quietSince = Math.max(s.lastChatAt, s.lastGhostAt, shownAt);
+  return now - quietSince >= s.timings.ghostColdMs;
+}
+
+function ghostSpeak(s: GameState, now: number): void {
+  const text = genrePrompt(s, true);
+  s.lastGhostAt = now;
+  if (!text) return;
+  const g = pickOne(s, GHOSTS);
+  pushFeed(s, "ghost", g.name, g.avatar, text, now);
+}
+
+function who(s: GameState, id: string) {
+  return s.room.players.find((p) => p.id === id);
+}
 
 function fail(state: GameState, code: ErrorCode, message: string): Result {
   return { state, effects: [], error: { code, message } };
@@ -545,6 +639,52 @@ export function apply(state: GameState, action: Action, now: number): Result {
       break;
     }
 
+    case "chat":
+    case "react": {
+      const me = who(s, action.playerId);
+      if (!me || !me.connected || !chatOpen(s)) return fail(state, "not_allowed", "O chat abre durante as apresentações.");
+      const last = s.chatAt[action.playerId] ?? 0;
+      if (now - last < s.timings.chatGapMs) return fail(state, "not_allowed", "Calma, mais devagar no chat!");
+      if (action.type === "chat") {
+        const text = cleanText(action.text, CHAT.textMax);
+        if (!text) return fail(state, "bad_request", "Escreva alguma coisa.");
+        pushFeed(s, "chat", me.nickname, me.avatar, text, now);
+      } else {
+        const emoji = typeof action.emoji === "string" ? action.emoji : "";
+        if (!(CHAT.reactions as readonly string[]).includes(emoji)) return fail(state, "bad_request", "Reação inválida.");
+        pushFeed(s, "reaction", me.nickname, me.avatar, emoji, now);
+      }
+      s.chatAt[action.playerId] = now;
+      s.lastChatAt = now;
+      break;
+    }
+
+    case "chaos": {
+      const p = s.room.presentation;
+      const me = who(s, action.playerId);
+      if (phase !== "presenting" || !p || !me || !me.connected) return fail(state, "not_allowed", "Só dá para causar caos durante a apresentação.");
+      if (action.playerId === p.presenterId) return fail(state, "not_allowed", "Caos é coisa da plateia!");
+      if (now - (s.chaosAt[action.playerId] ?? -Infinity) < s.timings.chaosCooldownMs) return fail(state, "not_allowed", "Espere um pouquinho para causar mais caos.");
+      if (action.kind === "pin") {
+        const text = genrePrompt(s, false);
+        if (!text) return fail(state, "not_allowed", "Sem pergunta disponível.");
+        s.room.presentation = { ...p, pinned: { text, by: me.nickname, until: now + s.timings.pinMs } };
+        pushFeed(s, "system", me.nickname, me.avatar, "fixou uma pergunta no alto da TV 📌", now);
+      } else if (action.kind === "rain") {
+        const emoji = typeof action.emoji === "string" && (CHAT.rain as readonly string[]).includes(action.emoji) ? action.emoji : (pickOne(s, [...CHAT.rain]) as string);
+        pushFeed(s, "rain", me.nickname, me.avatar, emoji, now);
+      } else if (action.kind === "back") {
+        if (p.slideIndex === 0) return fail(state, "not_allowed", "Já é o primeiro slide.");
+        pushFeed(s, "system", me.nickname, me.avatar, "voltou o slide! ⏪", now);
+        showSlide(s, p.slideIndex - 1, now);
+      } else {
+        return fail(state, "bad_request", "Ferramenta de caos desconhecida.");
+      }
+      s.chaosAt[action.playerId] = now;
+      s.lastChatAt = now;
+      break;
+    }
+
     case "restart": {
       if (phase !== "ended") return fail(state, "not_allowed", "A partida ainda não acabou.");
       backToLobby(s);
@@ -561,10 +701,15 @@ export function tick(state: GameState, now: number): Result {
   const p = r.presentation;
   const presenterDown = (r.phase === "presenting" || r.phase === "intro") && p && state.downSince[p.presenterId] !== undefined && now - (state.downSince[p.presenterId] as number) >= state.timings.presenterGraceMs;
   const assistantDown = r.phase === "presenting" && p && !isConnected(state, p.assistantId) && connectedIds(state).some((id) => id !== p.presenterId);
-  if (!due && !presenterDown && !assistantDown) return { state, effects: [] };
+  const pinExpired = !!p?.pinned && now >= p.pinned.until;
+  const ghost = !due && !presenterDown && !assistantDown && ghostDue(state, now);
+  if (!due && !presenterDown && !assistantDown && !pinExpired && !ghost) return { state, effects: [] };
 
   const s = structuredClone(state);
   const fx: Effect[] = [];
+  if (pinExpired && s.room.presentation) s.room.presentation = { ...s.room.presentation, pinned: null };
+  if (ghost) ghostSpeak(s, now);
+  if (!due && !presenterDown && !assistantDown) return { state: s, effects: fx };
   if (presenterDown) {
     finishDeck(s, now);
   } else if (assistantDown && p) {

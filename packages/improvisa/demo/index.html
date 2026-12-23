@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Improvisa — demonstração</title>
+<meta name="claude:search" content="Demonstração jogável do Improvisa, um jogo de festa de apresentação surpresa (karaokê de PowerPoint). Uma TV e vários celulares aparecem na mesma tela: você joga num celular e bots jogam nos outros. Os jogadores votam o gênero, escrevem slides em corrente, viram a história para um assunto sorteado e apresentam slides que nunca viram, com chat de live e caos da plateia.">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>🎤 Improvisa <small>demonstração num aparelho só</small></h1>
+    <p>Na vida real: uma <b>TV</b> na sala e cada pessoa com o <b>próprio celular</b>. Aqui, a TV e quatro celulares estão na mesma tela: você é a <b>Você 🦊</b>, e os outros jogam sozinhos (🤖). Desmarque o 🤖 de alguém para jogar no lugar dessa pessoa.</p>
+  </div>
+  <div class="top-actions">
+    <button id="restart" class="btn">↺ Recomeçar demo</button>
+    <button id="how" class="btn btn-ghost">Como jogar de verdade</button>
+  </div>
+</header>
+<main class="stage">
+  <section class="tv-wrap" aria-label="TV">
+    <div class="tv-frame"><div id="tv" class="tv"></div></div>
+    <p class="caption">📺 A TV (o que a sala inteira vê)</p>
+  </section>
+  <section class="phones" aria-label="Celulares">
+    <nav id="tabs" class="tabs" aria-label="Escolha o celular"></nav>
+    <div class="phone-frame"><div id="phone" class="phone"></div></div>
+    <p class="caption">📱 O celular de quem está selecionado</p>
+  </section>
+</main>
+<dialog id="howto">
+  <h2>Como jogar de verdade</h2>
+  <ol>
+    <li>Uma pessoa abre o site do Improvisa na <b>TV</b> e toca em <b>Jogar → No rolê</b>. A TV mostra um <b>QR code</b> e um código de 4 letras.</li>
+    <li>Cada amigo escaneia o QR code no <b>celular</b> (ou entra em <code>/improvisa/entrar</code> e digita o código) e escolhe um apelido.</li>
+    <li>De 3 a 12 jogadores. Todos tocam em <b>Estou pronto</b>, votam o gênero, escrevem slides em corrente e se revezam apresentando.</li>
+  </ol>
+  <p>O multiplayer precisa do <b>servidor de salas</b> (Colyseus) rodando e do site. Para testar em casa, no repositório: <code>npm install</code>, <code>npm run dev:server</code> e, em outro terminal, <code>npm run dev</code>; depois abra <code>http://IP-do-computador:3000/improvisa</code> na TV e nos celulares (mesma rede Wi-Fi). Para jogar de qualquer lugar, é preciso publicar o servidor e o site em uma hospedagem; este artefato não consegue abrir conexões de rede, por isso a demonstração roda o jogo inteiro aqui dentro.</p>
+  <form method="dialog"><button class="btn">Entendi</button></form>
+</dialog>
+<script type="module" src="demo.js"></script>
+</body>
+</html>

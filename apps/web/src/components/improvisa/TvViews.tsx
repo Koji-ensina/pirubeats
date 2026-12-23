@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { genreById, missingPlayers, type GenreOption, type PublicPlayer, type PublicRoomState } from "@cronobeat/improvisa";
+import { genreById, missingPlayers, type FeedItem, type GenreOption, type PublicPlayer, type PublicRoomState } from "@cronobeat/improvisa";
 import { Avatar } from "@/components/Avatar";
 import { useCountdown } from "@/lib/improvisa/useCountdown";
 
@@ -217,6 +217,53 @@ export function TvIntro({ state }: ViewProps) {
   );
 }
 
+/** Chat da live no canto da TV: fundo transparente, mensagens que somem, reações que sobem e chuva de emojis. */
+function LiveOverlay({ state, clockOffset }: ViewProps) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 400);
+    return () => clearInterval(id);
+  }, []);
+  const server = now + clockOffset;
+  const recent = (kinds: FeedItem["kind"][], ms: number) => state.feed.filter((f) => kinds.includes(f.kind) && server - f.at < ms);
+  const lines = recent(["chat", "ghost", "system"], 16_000).slice(-6);
+  const hearts = recent(["reaction"], 3_500).slice(-14);
+  const rains = recent(["rain"], 4_500).slice(-2);
+  const pinned = state.presentation?.pinned;
+  return (
+    <div className="live" aria-live="polite">
+      {pinned && server < pinned.until && (
+        <div className="live-pin" key={pinned.until}>
+          📌 <b>{pinned.by}</b> perguntou: <span>{pinned.text}</span>
+        </div>
+      )}
+      <ul className="live-lines">
+        {lines.map((m) => (
+          <li key={m.id} className={`live-msg live-k-${m.kind}`}>
+            <span className="live-ava" aria-hidden="true">
+              {m.avatar}
+            </span>
+            <b>{m.name}</b>
+            <span>{m.text}</span>
+          </li>
+        ))}
+      </ul>
+      {hearts.map((m) => (
+        <span key={m.id} className="live-react" style={{ left: `${72 + ((m.id * 37) % 24)}%`, animationDelay: `${(m.id % 5) * 60}ms` }}>
+          {m.text}
+        </span>
+      ))}
+      {rains.flatMap((m) =>
+        Array.from({ length: 16 }, (_, i) => (
+          <span key={`${m.id}-${i}`} className="live-rain" style={{ left: `${(i * 6.4 + ((m.id * 13) % 7)) % 98}%`, animationDelay: `${(i % 8) * 140}ms`, animationDuration: `${2200 + ((i * 211) % 1400)}ms` }}>
+            {m.text}
+          </span>
+        )),
+      )}
+    </div>
+  );
+}
+
 /** Barra que esvazia até o slide passar sozinho. */
 function SlideTimer({ endsAt, ms, clockOffset }: { endsAt: number | null; ms: number; clockOffset: number }) {
   const [now, setNow] = useState(() => Date.now());
@@ -248,6 +295,7 @@ export function TvPresenting({ state, clockOffset }: ViewProps) {
         <h2 className="tv-slide-title">{slide?.title}</h2>
         {slide?.caption && <p className="tv-slide-caption">{slide.caption}</p>}
       </div>
+      <LiveOverlay state={state} clockOffset={clockOffset} />
       <SlideTimer endsAt={p.slideEndsAt} ms={p.slideMs} clockOffset={clockOffset} />
       <footer className="tv-bar">
         <span>
