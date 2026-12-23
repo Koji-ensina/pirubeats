@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
-  transpilePackages: ["@cronobeat/shared"],
+  transpilePackages: ["@cronobeat/shared", "@cronobeat/improvisa"],
   reactStrictMode: true,
   // O `next dev` gera um AGENTS.md automático na pasta do app; não queremos esse arquivo no repositório.
   agentRules: false,

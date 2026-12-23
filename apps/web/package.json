@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@colyseus/sdk": "^0.18.10",
+    "@cronobeat/improvisa": "*",
     "@cronobeat/shared": "*",
     "@dnd-kit/core": "^6.3.1",
     "motion": "^12.0.0",

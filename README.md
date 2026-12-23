@@ -14,6 +14,7 @@ Plano completo: [doc do plano](https://claude.ai/artifact/T6Zj1kVrwj5GQvU6MC82jE
 | `packages/importer` | "Use sua playlist": lê Deezer/YouTube/texto, casa com o Deezer, acha o ano no MusicBrainz. |
 | `apps/server` | Servidor de salas (Node + Colyseus) que envolve o engine. |
 | `apps/web` | Site Next.js: telas dos jogadores e painel do DJ. |
+| `packages/improvisa` | Improvisa (apresentação surpresa): tipos, protocolo e lobby. Ver [`docs/IMPROVISA.md`](docs/IMPROVISA.md). |
 | `data` | Catálogo básico (`catalog.json`) com as músicas revisadas. |
 
 ## Rodar

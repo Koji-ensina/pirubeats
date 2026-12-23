@@ -8,6 +8,7 @@ import { WebSocketTransport } from "@colyseus/ws-transport";
 import { ROOM_NAME } from "@cronobeat/shared";
 import type { MatchesAnswer } from "@cronobeat/engine";
 import { createRoomClass, type RoomInfo, type Services } from "./CronobeatRoom.js";
+import { IMPROVISA_ROOM, createImprovisaRoomClass, type ImprovisaRoomInfo, type ImprovisaServices } from "./ImprovisaRoom.js";
 import { DeckStore, DeckValidationError, DECK_ID_RE, validateSongs } from "./decks.js";
 import { DeezerPreviewResolver, type PreviewResolver } from "./preview.js";
 import { isValidCode, normalizeCode, RoomCodeRegistry } from "./roomCodes.js";
@@ -68,7 +69,7 @@ function cors(allowed: string) {
   };
 }
 
-export function registerRoutes(app: Express, services: Services, imports: ImportJobs, corsOrigin: string) {
+export function registerRoutes(app: Express, services: Services, imports: ImportJobs, corsOrigin: string, improvisa?: ImprovisaServices) {
   app.use(cors(corsOrigin));
 
   app.get("/health", (_req, res) => {
@@ -83,6 +84,17 @@ export function registerRoutes(app: Express, services: Services, imports: Import
       return;
     }
     res.json({ ...info, roomId: info.code, roomName: ROOM_NAME });
+  });
+
+  // Improvisa: o site confere o código antes de pedir o apelido.
+  app.get("/improvisa/rooms/:code", (req, res) => {
+    const code = normalizeCode(String(req.params.code));
+    const info: ImprovisaRoomInfo | undefined = isValidCode(code) ? improvisa?.rooms.get(code) : undefined;
+    if (!info) {
+      res.status(404).json({ error: "room_not_found" });
+      return;
+    }
+    res.json({ ...info, roomId: info.code, roomName: IMPROVISA_ROOM });
   });
 
   app.get("/decks", async (_req, res) => {
@@ -176,6 +188,14 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
     log: options.log,
   };
 
+  const improvisa: ImprovisaServices = {
+    codes: services.codes,
+    rooms: new Map(),
+    reconnectSeconds: options.reconnectSeconds,
+    now: options.now,
+    log: options.log,
+  };
+
   const imports = new ImportJobs({
     run: options.importer,
     overridesPath: join(dataDir, "year-overrides.json"),
@@ -186,11 +206,12 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
   const httpServer: HttpServer = createHttpServer();
   const gameServer = new Server({
     transport: new WebSocketTransport({ server: httpServer }),
-    express: (app) => registerRoutes(app as unknown as Express, services, imports, options.corsOrigin ?? "*"),
+    express: (app) => registerRoutes(app as unknown as Express, services, imports, options.corsOrigin ?? "*", improvisa),
     gracefullyShutdown: false,
     greet: false,
   });
   gameServer.define(ROOM_NAME, createRoomClass(services));
+  gameServer.define(IMPROVISA_ROOM, createImprovisaRoomClass(improvisa));
   await gameServer.listen(options.port, options.host);
   const port = (httpServer.address() as AddressInfo).port;
 
