@@ -316,21 +316,127 @@ export function TvPresenting({ state, clockOffset }: ViewProps) {
   );
 }
 
-export function TvEnded({ state }: ViewProps) {
+export function TvRating({ state, clockOffset }: ViewProps) {
+  const r = state.rating!;
+  const presenter = who(state, r.presenterId);
+  const left = useCountdown(state.phaseEndsAt, clockOffset);
   return (
     <main className="tv-stage tv-center-stage">
-      <h2 className="tv-title">🎉 Fim da apresentação!</h2>
-      <p className="tv-sub">Todo mundo apresentou. Para jogar de novo com a mesma turma, toquem em “Jogar de novo” no celular.</p>
-      <ol className="tv-order">
-        {state.order.map((id) => {
-          const p = who(state, id);
-          return p ? (
-            <li key={id}>
-              <Avatar avatar={p.avatar} name={p.nickname} size={56} /> {p.nickname}
-            </li>
-          ) : null;
-        })}
+      <h2 className="tv-title">
+        ⭐ Dê estrelas para {presenter?.avatar} {presenter?.nickname}! <small>{left ?? 0}s</small>
+      </h2>
+      <ol className="tv-strip">
+        {r.slides.map((sl, i) => (
+          <li key={i} className={i === r.pivotSlide ? "tv-strip-pivot" : ""}>
+            <span className="tv-strip-emoji" aria-hidden="true">
+              {sl.emoji}
+            </span>
+            <b>{sl.title}</b>
+            <small>✍️ {who(state, sl.authorId)?.nickname}</small>
+            {i === r.pivotSlide && <em>🌀 virada para {r.pivot}</em>}
+          </li>
+        ))}
       </ol>
+      <p className="tv-sub">
+        {r.voted.length} de {state.players.length - 1} já avaliaram. Olhem o celular!
+      </p>
+    </main>
+  );
+}
+
+/** Revelação da corrente: mostra, uma a uma, cada apresentação com o autor de cada slide. */
+function ChainViewer({ state }: { state: PublicRoomState }) {
+  const chains = state.results?.chains ?? [];
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (chains.length < 2) return;
+    const id = setInterval(() => setI((x) => (x + 1) % chains.length), 9000);
+    return () => clearInterval(id);
+  }, [chains.length]);
+  const c = chains[i];
+  if (!c) return null;
+  const owner = who(state, c.ownerId);
+  return (
+    <section className="tv-chain" key={i}>
+      <h3>
+        🔗 A corrente de {owner?.avatar} {owner?.nickname}: <i>{c.theme}</i> → 🌀 <i>{c.pivot}</i>
+      </h3>
+      <ol className="tv-strip tv-strip-small">
+        {c.slides.map((sl, k) => (
+          <li key={k} className={k === c.pivotSlide ? "tv-strip-pivot" : ""} style={{ animationDelay: `${k * 350}ms` }}>
+            <span className="tv-strip-emoji" aria-hidden="true">
+              {sl.emoji}
+            </span>
+            <b>{sl.title}</b>
+            <small>✍️ {who(state, sl.authorId)?.nickname}</small>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+export function TvEnded({ state }: ViewProps) {
+  const res = state.results;
+  const medals = ["🥇", "🥈", "🥉"];
+  const name = (id: string) => who(state, id);
+  return (
+    <main className="tv-stage tv-results">
+      <h2 className="tv-title">🏆 Resultado da noite</h2>
+      {res && (
+        <div className="tv-awards">
+          <div className="tv-award">
+            <small>Melhor apresentação</small>
+            {res.ranking[0] && res.ranking[0].votes > 0 ? (
+              <>
+                <b>
+                  {name(res.ranking[0].presenterId)?.avatar} {name(res.ranking[0].presenterId)?.nickname}
+                </b>
+                <span>{res.ranking[0].avg.toFixed(1)} ★</span>
+              </>
+            ) : (
+              <b>—</b>
+            )}
+          </div>
+          <div className="tv-award">
+            <small>Melhor slide</small>
+            {res.bestSlide ? (
+              <>
+                <b>
+                  {res.bestSlide.slide.emoji} {res.bestSlide.slide.title}
+                </b>
+                <span>✍️ {name(res.bestSlide.slide.authorId)?.nickname} · {res.bestSlide.picks} votos</span>
+              </>
+            ) : (
+              <b>—</b>
+            )}
+          </div>
+          <div className="tv-award">
+            <small>Melhor virada</small>
+            {res.bestPivot ? (
+              <>
+                <b>
+                  🌀 {res.bestPivot.destination}
+                </b>
+                <span>✍️ {name(res.bestPivot.slide.authorId)?.nickname} · {res.bestPivot.yes} “colou”</span>
+              </>
+            ) : (
+              <b>—</b>
+            )}
+          </div>
+        </div>
+      )}
+      {res && (
+        <ol className="tv-rank">
+          {res.ranking.map((r, k) => (
+            <li key={r.presenterId}>
+              {medals[k] ?? "🎤"} {name(r.presenterId)?.avatar} {name(r.presenterId)?.nickname} <b>{r.votes ? `${r.avg.toFixed(1)} ★` : "—"}</b>
+            </li>
+          ))}
+        </ol>
+      )}
+      <ChainViewer state={state} />
+      <p className="tv-sub">Para jogar de novo com a mesma turma, toquem em “Jogar de novo” no celular.</p>
     </main>
   );
 }

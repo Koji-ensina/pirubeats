@@ -239,3 +239,30 @@ a.imp-mode:active { transform: translateY(5px); box-shadow: 0 3px 0 var(--imp-in
 .imp-chat-form { display: flex; gap: 0.5rem; }
 .imp-chat-form .input { flex: 1; min-width: 0; }
 .imp-chaos { display: flex; flex-direction: column; gap: 0.5rem; }
+
+/* ---- avaliação e resultado (M3) ---- */
+.tv-strip { display: flex; gap: 1.2vw; list-style: none; margin: 0; padding: 0; justify-content: center; flex-wrap: wrap; }
+.tv-strip li { display: flex; flex-direction: column; align-items: center; gap: 0.4vh; background: rgba(255, 255, 255, 0.12); border-radius: 1.4rem; padding: 1.6vh 1.2vw; width: 17vw; text-align: center; animation: live-in 0.5s ease-out both; }
+.tv-strip li b { font-size: clamp(1rem, min(1.7vw, 3vh), 2rem); }
+.tv-strip li small { opacity: 0.8; font-size: clamp(0.8rem, min(1.2vw, 2.2vh), 1.4rem); }
+.tv-strip li em { font-style: normal; background: var(--imp-coral); border-radius: 999px; padding: 0.2vh 0.8vw; font-size: clamp(0.8rem, min(1.1vw, 2vh), 1.3rem); }
+.tv-strip-emoji { font-size: clamp(2rem, min(4.5vw, 8vh), 5rem); line-height: 1; }
+.tv-strip-pivot { outline: 4px solid var(--imp-coral); }
+.tv-strip-small li { width: 14vw; padding: 1vh 0.8vw; }
+.tv-strip-small .tv-strip-emoji { font-size: clamp(1.6rem, min(3vw, 5vh), 3.4rem); }
+.tv-results { gap: 1.6vh; padding-top: 2vh; }
+.tv-awards { display: flex; gap: 1.6vw; justify-content: center; flex-wrap: wrap; }
+.tv-award { background: var(--imp-gold); color: var(--imp-ink); border-radius: 1.4rem; padding: 1.4vh 1.6vw; min-width: 22vw; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.tv-award small { font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; font-size: clamp(0.8rem, min(1.1vw, 2vh), 1.3rem); }
+.tv-award b { font-size: clamp(1.2rem, min(2.2vw, 4vh), 2.6rem); }
+.tv-award span { font-size: clamp(0.9rem, min(1.4vw, 2.6vh), 1.6rem); }
+.tv-rank { display: flex; gap: 1.2vw; flex-wrap: wrap; justify-content: center; list-style: none; margin: 0; padding: 0; font-size: clamp(1rem, min(1.6vw, 3vh), 2rem); }
+.tv-chain { text-align: center; } .tv-chain h3 { margin: 0 0 1vh; font-size: clamp(1.1rem, min(1.8vw, 3.4vh), 2.2rem); }
+.imp-stars { display: flex; gap: 0.3rem; justify-content: center; margin: 0.4rem 0 0.8rem; }
+.imp-star { font-size: 2.4rem; background: none; border: 0; color: rgba(255, 255, 255, 0.3); cursor: pointer; line-height: 1; }
+.imp-star-on { color: var(--imp-gold); }
+.imp-pick { display: grid; gap: 0.4rem; }
+.imp-opt { text-align: left; background: rgba(255, 255, 255, 0.12); color: inherit; border: 2px solid transparent; border-radius: 0.9rem; padding: 0.5rem 0.7rem; cursor: pointer; }
+.imp-opt-on { border-color: var(--imp-gold); background: rgba(255, 209, 102, 0.2); }
+.imp-row2 { display: flex; gap: 0.5rem; margin-bottom: 0.8rem; } .imp-row2 .imp-btn { flex: 1; }
+.imp-chain { margin: 0.4rem 0 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; }

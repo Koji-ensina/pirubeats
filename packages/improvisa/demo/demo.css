@@ -66,3 +66,16 @@ input.in { width: 100%; padding: 10px 12px; border-radius: 12px; border: 2px sol
 .toast { position: sticky; top: 0; z-index: 3; background: #ff4d6d; border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; font-size: .88rem; font-weight: 700; }
 .big { text-align: center; font-size: 1.15rem; padding: 26px 8px; } .big .e { display: block; font-size: 3rem; }
 dialog { max-width: 620px; border: 0; border-radius: 18px; padding: 22px; background: var(--paper); color: var(--ink); } dialog::backdrop { background: rgba(0,0,0,.6); } dialog code { background: #eee0c8; padding: 1px 5px; border-radius: 5px; } dialog li { margin: 8px 0; line-height: 1.45; }
+
+.strip { display: flex; gap: 1.2cqw; list-style: none; margin: 0; padding: 0; justify-content: center; flex-wrap: wrap; }
+.strip li { display: flex; flex-direction: column; align-items: center; gap: .4cqh; background: var(--glass); border-radius: 1.6cqw; padding: 1.4cqh 1cqw; width: 16cqw; text-align: center; animation: pop .4s ease-out both; }
+.strip li b { font-size: 1.8cqw; } .strip li small { opacity: .8; font-size: 1.3cqw; } .strip li .e { font-size: 4.5cqw; line-height: 1; }
+.strip li em { font-style: normal; background: var(--coral); border-radius: 99px; padding: .2cqh .8cqw; font-size: 1.2cqw; }
+.strip .pivot { outline: .35cqw solid var(--coral); } .strip.small li { width: 14cqw; } .strip.small .e { font-size: 3cqw; }
+.results { gap: 1.4cqh; padding-top: 2cqh; } .awards { display: flex; gap: 1.4cqw; justify-content: center; flex-wrap: wrap; }
+.award { background: var(--gold); color: var(--ink); border-radius: 1.6cqw; padding: 1.2cqh 1.4cqw; min-width: 24cqw; display: flex; flex-direction: column; align-items: center; }
+.award small { font-weight: 800; text-transform: uppercase; font-size: 1.2cqw; } .award b { font-size: 2.3cqw; } .award span { font-size: 1.5cqw; }
+.rank { display: flex; gap: 1.4cqw; flex-wrap: wrap; justify-content: center; list-style: none; margin: 0; padding: 0; font-size: 1.8cqw; }
+.chain h3 { margin: 0 0 1cqh; font-size: 1.9cqw; }
+.stars { display: flex; gap: 4px; justify-content: center; margin: 6px 0 10px; } .stars button { font-size: 2.3rem; background: none; border: 0; color: rgba(255,255,255,.3); line-height: 1; } .stars button.on { color: var(--gold); }
+.chainlist { margin: 6px 0 0; padding-left: 1.2rem; display: grid; gap: 4px; font-size: .9rem; }

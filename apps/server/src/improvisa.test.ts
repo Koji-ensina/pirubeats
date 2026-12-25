@@ -47,7 +47,7 @@ beforeAll(async () => {
     dataDir,
     previews: new StaticPreviewResolver(),
     tickMs: 25,
-    improvisaTimings: { genreVoteMs: 600, rouletteMs: 200, writingFirstMs: 5000, writingMs: 5000, lastCallMs: 2000, introMs: 200, slideMs: 20_000, minSlideMs: 50 },
+    improvisaTimings: { genreVoteMs: 600, rouletteMs: 200, writingFirstMs: 5000, writingMs: 5000, lastCallMs: 2000, introMs: 200, ratingMs: 4000, slideMs: 20_000, minSlideMs: 50 },
   });
 });
 
@@ -199,9 +199,19 @@ describe("partida completa", () => {
         assistant.room.send("next", {});
         if (i < ROUNDS - 1) await waitFor(() => tv.state?.presentation?.slideIndex === i + 1 && tv.state.presentation.deckIndex === deck, `slide ${i + 2}`);
       }
+      // a plateia avalia; todos votando, a avaliação fecha antes do prazo
+      await waitFor(() => tv.state?.phase === "rating", "avaliação");
+      expect(tv.state?.rating?.slides).toHaveLength(ROUNDS);
+      for (const q of players.filter((x) => x.playerId !== p.presenterId)) q.room.send("rate", { stars: 3 + deck, bestSlide: 1, pivotOk: deck !== 1 });
       if (deck < 2) await waitFor(() => tv.state?.presentation?.deckIndex === deck + 1 && tv.state.phase === "presenting", "próxima apresentação");
     }
     await waitFor(() => tv.state?.phase === "ended", "fim");
+    const results = tv.state!.results!;
+    expect(results.ranking.map((r) => r.avg)).toEqual([5, 4, 3]);
+    expect(results.chains).toHaveLength(3);
+    expect(results.chains.every((c) => c.slides.length === ROUNDS)).toBe(true);
+    expect(results.bestSlide?.picks).toBe(2);
+    expect(results.bestPivot?.yes).toBeGreaterThan(0);
 
     // Jogar de novo
     players[0]!.room.send("restart", {});

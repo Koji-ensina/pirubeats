@@ -13,9 +13,9 @@ export type GameMode = "role";
 /**
  * Fases da partida:
  * lobby → genreVote (votação do gênero) → roulette (sorteio) → writing (slides em corrente, em rodadas)
- * → intro (apresentador e assistente da vez) → presenting (slides um a um) → … → ended.
+ * → intro (apresentador e assistente da vez) → presenting (slides um a um) → rating (plateia dá estrelas) → … → ended (resultado).
  */
-export type ImprovisaPhase = "lobby" | "genreVote" | "roulette" | "writing" | "intro" | "presenting" | "ended";
+export type ImprovisaPhase = "lobby" | "genreVote" | "roulette" | "writing" | "intro" | "presenting" | "rating" | "ended";
 
 
 export const LIMITS = {
@@ -62,6 +62,47 @@ export interface FeedItem {
   text: string;
   /** Relógio do servidor. */
   at: number;
+}
+
+export const RATING = { minStars: 1, maxStars: 5 } as const;
+
+/** Avaliação de uma apresentação: o que a plateia vê depois que o último slide passou. */
+export interface RatingPublic {
+  deckIndex: number;
+  presenterId: string;
+  /** Os slides da apresentação (já foram mostrados), com o autor de cada um. */
+  slides: Slide[];
+  /** Índice do slide da rodada da virada e o destino sorteado (já pode ser revelado). */
+  pivotSlide: number;
+  pivot: string;
+  /** Quem já votou (não em quê). */
+  voted: string[];
+}
+
+export interface RankedPresentation {
+  presenterId: string;
+  deckIndex: number;
+  /** Média de estrelas (0 quando ninguém votou). */
+  avg: number;
+  votes: number;
+}
+
+/** Uma apresentação inteira revelada: tema, destino da virada e cada slide com seu autor. */
+export interface ChainPublic {
+  ownerId: string;
+  theme: string;
+  pivot: string;
+  pivotSlide: number;
+  slides: Slide[];
+}
+
+export interface ResultsPublic {
+  /** Apresentações da melhor para a pior. */
+  ranking: RankedPresentation[];
+  bestSlide: { slide: Slide; ownerId: string; picks: number } | null;
+  bestPivot: { slide: Slide; ownerId: string; destination: string; yes: number } | null;
+  /** Todas as apresentações, na ordem em que aconteceram (revelação da corrente). */
+  chains: ChainPublic[];
 }
 
 /** Ferramentas de caos da plateia. */
@@ -120,6 +161,10 @@ export interface PublicRoomState {
   presentation: PresentationPublic | null;
   /** Últimas mensagens e reações do chat da live. */
   feed: FeedItem[];
+  /** rating: a apresentação que acabou de terminar. */
+  rating: RatingPublic | null;
+  /** ended: prêmios e revelação das correntes. */
+  results: ResultsPublic | null;
 }
 
 export type ErrorCode =
@@ -176,6 +221,8 @@ export interface ClientMessages {
   restart: Record<string, never>;
   /** presenting/intro: mensagem no chat da live. */
   chat: { text: string };
+  /** rating: avaliação da apresentação (estrelas, slide favorito e se a virada colou). Pode ser reenviada até o fim. */
+  rate: { stars: number; bestSlide: number | null; pivotOk: boolean | null };
   /** presenting: reação rápida (um dos emojis de CHAT.reactions). */
   react: { emoji: string };
   /** presenting: ferramenta de caos. `emoji` só vale para a chuva. */

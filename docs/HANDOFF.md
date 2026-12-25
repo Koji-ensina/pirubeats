@@ -24,6 +24,7 @@ Várias pessoas na mesma sala, uma TV e cada um com o próprio celular. Todos cr
 - TV cria a sala (QR code + código); celulares entram por QR ou código; lobby com "Estou pronto" (3 a 12 jogadores).
 - Votação do gênero (15 s) e roleta; criação em corrente com 5 slides por apresentação (rodada 4 é a "virada" com destino sorteado); apresentações com 20 s por slide, assistente sorteado, pular por maioria simples; slide-curinga para quem não entrega; última chamada; teto de 6 apresentações.
 - 12 gêneros, cada um com 24 temas, 20 viradas, 14 provocações da plateia e 5 histórias de exemplo (360 slides).
+- Avaliação ao fim de cada apresentação, prêmios (melhor apresentação, slide e virada) e revelação da corrente com os autores.
 - Chat da live (mensagens e reações), espectadores fantasmas (frases prontas do gênero quando o chat esfria) e caos da plateia (pergunta fixada, chuva de emojis, voltar slide).
 - Moderação básica: palavrões em apelidos são recusados e nos slides viram `m****`.
 - Verificação do último estado: `npm test` (319 testes), `npm run typecheck`, e2e com Playwright em `apps/web/e2e/improvisa.cjs`.
@@ -36,7 +37,7 @@ Várias pessoas na mesma sala, uma TV e cada um com o próprio celular. Todos cr
 5. Conteúdo leve e seguro para festa entre amigos: sem política partidária, tragédias reais, sexo, violência explícita, estereótipos nem piadas com aparência/deficiência/luto.
 
 ## O que fazer a seguir (nesta ordem)
-1. **M3, resultado final:** ao fim de cada apresentação, a plateia vota (estrelas 1 a 5 ou reações contadas); tela de resultado com "melhor apresentação", "melhor slide" e "melhor virada"; e a "revelação da corrente" mostrando cada deck com o autor de cada slide (estilo Gartic Phone).
+1. **(FEITO) M3, resultado final:** avaliação ao fim de cada apresentação (estrelas, slide favorito, virada colou), prêmios e revelação da corrente. Detalhes em `docs/IMPROVISA.md`.
 2. Itens P1/P2 de `docs/research/mecanica.md` ainda abertos: ajuda ao apresentador (dica de tom/gênero na tela dele), rascunho do slide em localStorage, entrada tardia como plateia, contagem 3-2-1 na abertura, melhor uso da TV em vários tamanhos.
 3. Mais conteúdo preset: mais gêneros e mais frases de fantasma e de sistema (por exemplo, reagir a eventos como pergunta fixada ou slide voltado), sempre à mão.
 4. Polimento visual da landing e da TV (mais personagens e reações no hover) e sons opcionais.
@@ -49,5 +50,5 @@ Várias pessoas na mesma sala, uma TV e cada um com o próprio celular. Todos cr
 - Tipos: `ClientMessages`/`ServerMessages` em `packages/improvisa/src/types.ts` são o contrato; atualize os dois lados.
 - Commits pequenos e em português, terminando com a atribuição que a sua ferramenta exigir. Não suba arquivos de segredo.
 
-Comece lendo `docs/IMPROVISA.md`, rode `npm test` para confirmar que tudo está verde e então implemente o item 1 (M3). Ao terminar cada marco, faça um resumo curto do que mudou e do que ficou pendente.
+Comece lendo `docs/IMPROVISA.md`, rode `npm test` para confirmar que tudo está verde e então implemente o item 2. Ao terminar cada marco, faça um resumo curto do que mudou e do que ficou pendente.
 ````

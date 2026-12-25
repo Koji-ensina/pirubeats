@@ -2,7 +2,7 @@ import { addPlayer, createRoomState, removePlayer, setPlayerConnected, setTvConn
 import { GENRES, genreById, toOption, type Genre } from "./genres";
 import { maskBadWords } from "./moderation";
 import { PIVOTS } from "./pivots";
-import { CHAT, SLIDE_LIMITS, type ChaosKind, type ErrorCode, type FeedItem, type FeedKind, type GameMode, type PublicRoomState, type Slide, type WritingTask } from "./types";
+import { CHAT, RATING, SLIDE_LIMITS, type ChaosKind, type ErrorCode, type FeedItem, type FeedKind, type GameMode, type PublicRoomState, type ResultsPublic, type Slide, type WritingTask } from "./types";
 
 /**
  * Regras do Improvisa como funções puras: `apply` e `tick` recebem o estado e devolvem outro (o original
@@ -37,6 +37,8 @@ export interface Timings {
   chaosCooldownMs: number;
   /** Quanto tempo a pergunta fixada fica na TV. */
   pinMs: number;
+  /** Tempo da plateia para avaliar uma apresentação (fecha antes se todos votarem). */
+  ratingMs: number;
 }
 
 export const DEFAULT_TIMINGS: Timings = {
@@ -53,6 +55,7 @@ export const DEFAULT_TIMINGS: Timings = {
   chatGapMs: 1_200,
   chaosCooldownMs: 15_000,
   pinMs: 12_000,
+  ratingMs: 15_000,
 };
 
 export const GAME = {
@@ -110,6 +113,14 @@ export interface GameState {
   /** Último chat/reação e última ferramenta de caos de cada jogador. */
   chatAt: Record<string, number>;
   chaosAt: Record<string, number>;
+  /** Avaliações por posição na ordem de apresentação e por jogador. */
+  ratings: Record<number, Record<string, Rating>>;
+}
+
+interface Rating {
+  stars: number;
+  bestSlide: number | null;
+  pivotOk: boolean | null;
 }
 
 export type Action =
@@ -124,6 +135,7 @@ export type Action =
   | { type: "next"; playerId: string }
   | { type: "skip"; playerId: string }
   | { type: "restart"; playerId: string }
+  | { type: "rate"; playerId: string; stars: unknown; bestSlide?: unknown; pivotOk?: unknown }
   | { type: "chat"; playerId: string; text: unknown }
   | { type: "react"; playerId: string; emoji: unknown }
   | { type: "chaos"; playerId: string; kind: ChaosKind; emoji?: unknown };
@@ -160,6 +172,7 @@ export function createGame(opts: CreateOptions): GameState {
     ghostUsed: [],
     chatAt: {},
     chaosAt: {},
+    ratings: {},
   };
 }
 
@@ -381,16 +394,84 @@ function advanceSlide(s: GameState, now: number): void {
   finishDeck(s, now);
 }
 
+/** Quem pode avaliar: todos os conectados, menos quem apresentou. */
+function raters(s: GameState): string[] {
+  const presenter = s.room.presentation?.presenterId;
+  return connectedIds(s).filter((id) => id !== presenter);
+}
+
+/** Acabaram os slides: a plateia avalia (se houver plateia) e só depois vem a próxima apresentação. */
 function finishDeck(s: GameState, now: number): void {
   const p = s.room.presentation;
   if (!p) return;
+  if (!isConnected(s, p.presenterId) || raters(s).length === 0) {
+    nextDeckOrEnd(s, now);
+    return;
+  }
+  const deck = s.decks[s.deckOrder[p.deckIndex] as number] as Deck;
+  s.room.phase = "rating";
+  s.room.phaseEndsAt = now + s.timings.ratingMs;
+  s.room.rating = {
+    deckIndex: p.deckIndex,
+    presenterId: p.presenterId,
+    slides: deck.slides,
+    pivotSlide: pivotRound(deck.slides.length) - 1,
+    pivot: deck.pivot,
+    voted: [],
+  };
+}
+
+function nextDeckOrEnd(s: GameState, now: number): void {
+  const p = s.room.presentation;
+  if (!p) return;
+  s.room.rating = null;
   if (p.deckIndex + 1 < s.deckOrder.length) {
     beginIntro(s, p.deckIndex + 1, now);
     return;
   }
+  s.room.results = computeResults(s);
   s.room.phase = "ended";
   s.room.phaseEndsAt = null;
   s.room.presentation = null;
+}
+
+function allRated(s: GameState): boolean {
+  const r = s.room.rating;
+  if (!r) return false;
+  const need = raters(s);
+  return need.length > 0 && need.every((id) => r.voted.includes(id));
+}
+
+/** Prêmios: melhor apresentação (média de estrelas), melhor slide (mais escolhas) e melhor virada (mais "colou"). */
+function computeResults(s: GameState): ResultsPublic {
+  const ranking = s.deckOrder.map((deckIdx, pos) => {
+    const deck = s.decks[deckIdx] as Deck;
+    const votes = Object.values(s.ratings[pos] ?? {});
+    const total = votes.reduce((n, v) => n + v.stars, 0);
+    return { presenterId: deck.ownerId, deckIndex: pos, avg: votes.length ? Math.round((total / votes.length) * 100) / 100 : 0, votes: votes.length };
+  });
+  ranking.sort((a, b) => b.avg - a.avg || b.votes - a.votes || a.deckIndex - b.deckIndex);
+
+  let bestSlide: ResultsPublic["bestSlide"] = null;
+  let bestPivot: ResultsPublic["bestPivot"] = null;
+  s.deckOrder.forEach((deckIdx, pos) => {
+    const deck = s.decks[deckIdx] as Deck;
+    const votes = Object.values(s.ratings[pos] ?? {});
+    const pivotAt = pivotRound(deck.slides.length) - 1;
+    deck.slides.forEach((slide, i) => {
+      const picks = votes.filter((v) => v.bestSlide === i).length;
+      if (picks > 0 && (!bestSlide || picks > bestSlide.picks)) bestSlide = { slide, ownerId: deck.ownerId, picks };
+    });
+    const yes = votes.filter((v) => v.pivotOk === true).length;
+    const pivotSlide = deck.slides[pivotAt];
+    if (yes > 0 && pivotSlide && (!bestPivot || yes > bestPivot.yes)) bestPivot = { slide: pivotSlide, ownerId: deck.ownerId, destination: deck.pivot, yes };
+  });
+
+  const chains = s.deckOrder.map((deckIdx) => {
+    const deck = s.decks[deckIdx] as Deck;
+    return { ownerId: deck.ownerId, theme: deck.theme, pivot: deck.pivot, pivotSlide: pivotRound(deck.slides.length) - 1, slides: deck.slides };
+  });
+  return { ranking, bestSlide, bestPivot, chains };
 }
 
 function backToLobby(s: GameState): void {
@@ -406,7 +487,10 @@ function backToLobby(s: GameState): void {
     order: [],
     presentation: null,
     feed: [],
+    rating: null,
+    results: null,
   };
+  s.ratings = {};
   s.votes = {};
   s.seats = [];
   s.decks = [];
@@ -450,6 +534,10 @@ function refreshAfterPresenceChange(s: GameState, now: number, fx: Effect[]): vo
       if (s.room.phase === "presenting" && p.skipVotes.length >= skipNeeded(s)) advanceSlide(s, now);
       break;
     }
+    case "rating":
+      if (allRated(s)) nextDeckOrEnd(s, now);
+      else if (raters(s).length === 0) nextDeckOrEnd(s, now);
+      break;
     default:
       break;
   }
@@ -494,7 +582,7 @@ function pushFeed(s: GameState, kind: FeedKind, name: string, avatar: string, te
 }
 
 function chatOpen(s: GameState): boolean {
-  return s.room.phase === "presenting" || s.room.phase === "intro";
+  return s.room.phase === "presenting" || s.room.phase === "intro" || s.room.phase === "rating";
 }
 
 /** Pergunta/provocação do gênero, com o título do slide da vez no lugar de `{slide}`. */
@@ -639,6 +727,22 @@ export function apply(state: GameState, action: Action, now: number): Result {
       break;
     }
 
+    case "rate": {
+      const r = s.room.rating;
+      if (phase !== "rating" || !r) return fail(state, "not_allowed", "Não há apresentação para avaliar agora.");
+      if (action.playerId === r.presenterId) return fail(state, "not_allowed", "Quem apresentou não se avalia.");
+      if (!isConnected(s, action.playerId)) return fail(state, "not_allowed", "Você não está na partida.");
+      const stars = Number(action.stars);
+      if (!Number.isInteger(stars) || stars < RATING.minStars || stars > RATING.maxStars) return fail(state, "bad_request", "Escolha de 1 a 5 estrelas.");
+      const best = action.bestSlide === null || action.bestSlide === undefined ? null : Number(action.bestSlide);
+      if (best !== null && (!Number.isInteger(best) || best < 0 || best >= r.slides.length)) return fail(state, "bad_request", "Slide inválido.");
+      const pivotOk = typeof action.pivotOk === "boolean" ? action.pivotOk : null;
+      (s.ratings[r.deckIndex] ??= {})[action.playerId] = { stars, bestSlide: best, pivotOk };
+      if (!r.voted.includes(action.playerId)) s.room.rating = { ...r, voted: [...r.voted, action.playerId] };
+      if (allRated(s)) nextDeckOrEnd(s, now);
+      break;
+    }
+
     case "chat":
     case "react": {
       const me = who(s, action.playerId);
@@ -731,6 +835,9 @@ export function tick(state: GameState, now: number): Result {
         break;
       case "presenting":
         advanceSlide(s, now);
+        break;
+      case "rating":
+        nextDeckOrEnd(s, now);
         break;
       default:
         s.room.phaseEndsAt = null;

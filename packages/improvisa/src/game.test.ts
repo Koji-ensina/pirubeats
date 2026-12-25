@@ -15,6 +15,7 @@ const T = {
   slideMs: 60_000,
   minSlideMs: 100,
   presenterGraceMs: 500,
+  ratingMs: 800,
 };
 
 /** Relógio de teste que só anda para a frente. */
@@ -281,7 +282,13 @@ function playDeck(s: GameState): GameState {
   const count = s.room.presentation!.slideCount;
   const assistant = s.room.presentation!.assistantId;
   for (let i = 0; i < count; i++) s = run(s, { type: "next", playerId: assistant }, later(200)).state;
-  return s;
+  return s.room.phase === "rating" ? closeRating(s) : s;
+}
+
+/** Deixa o prazo da avaliação passar. */
+function closeRating(s: GameState): GameState {
+  clock = Math.max(clock, s.room.phaseEndsAt! + 1);
+  return tick(s, clock).state;
 }
 
 /** Fecha a abertura e deixa a próxima apresentação mostrando o primeiro slide. */
@@ -333,6 +340,8 @@ describe("apresentação", () => {
     expect(s.room.presentation?.slideIndex).toBe(1);
     expect(s.room.presentation?.slideEndsAt).toBe(ends + 1 + T.slideMs);
     for (let i = 2; i <= 5; i++) s = tick(s, s.room.presentation!.slideEndsAt! + 1).state;
+    expect(s.room.phase).toBe("rating");
+    s = closeRating(s);
     expect(s.room.phase).toBe("intro");
     expect(s.room.presentation?.deckIndex).toBe(1);
   });
@@ -500,5 +509,116 @@ describe("chat da live", () => {
     s = run(s, { type: "chaos", playerId: audience[2]!, kind: "back" }, later(100)).state;
     expect(s.room.presentation!.slideIndex).toBe(0);
     expect(s.room.presentation!.skipVotes).toEqual([]);
+  });
+});
+
+describe("avaliação e resultado (M3)", () => {
+  function toRating(names: string[]): GameState {
+    let s = toWriting(names);
+    for (let r = 1; r <= GAME.rounds; r++) s = submitAll(s, `R${r}`);
+    s = openSlides(s);
+    const count = s.room.presentation!.slideCount;
+    const assistant = s.room.presentation!.assistantId;
+    for (let i = 0; i < count; i++) s = run(s, { type: "next", playerId: assistant }, later(200)).state;
+    return s;
+  }
+
+  it("depois do último slide a plateia avalia; só então vem a próxima apresentação", () => {
+    let s = toRating(["Ana", "Beto", "Cris"]);
+    expect(s.room.phase).toBe("rating");
+    const r = s.room.rating!;
+    expect(r.slides).toHaveLength(GAME.rounds);
+    expect(r.slides.every((x) => x.authorId !== r.presenterId)).toBe(true);
+    expect(r.pivotSlide).toBe(pivotRound(GAME.rounds) - 1);
+    expect(r.pivot).toBeTruthy();
+    expect(r.voted).toEqual([]);
+    expect(s.room.phaseEndsAt).toBeGreaterThan(0);
+    // todos votam → fecha antes do prazo
+    const raters = s.seats.filter((id) => id !== r.presenterId);
+    s = run(s, { type: "rate", playerId: raters[0]!, stars: 5, bestSlide: 1, pivotOk: true }, later(100)).state;
+    expect(s.room.phase).toBe("rating");
+    expect(s.room.rating!.voted).toEqual([raters[0]]);
+    s = run(s, { type: "rate", playerId: raters[1]!, stars: 3, bestSlide: null, pivotOk: false }, later(100)).state;
+    expect(s.room.phase).toBe("intro");
+    expect(s.room.rating).toBeNull();
+    expect(s.room.presentation!.deckIndex).toBe(1);
+  });
+
+  it("valida a avaliação: só plateia, 1 a 5 estrelas, slide existente; dá para mudar o voto", () => {
+    let s = toRating(["Ana", "Beto", "Cris", "Dani"]);
+    const r = s.room.rating!;
+    const [a, b] = s.seats.filter((id) => id !== r.presenterId) as [string, string];
+    const t = later(100);
+    expect(apply(s, { type: "rate", playerId: r.presenterId, stars: 5 }, t).error?.code).toBe("not_allowed");
+    expect(apply(s, { type: "rate", playerId: a, stars: 0 }, t).error?.code).toBe("bad_request");
+    expect(apply(s, { type: "rate", playerId: a, stars: 6 }, t).error?.code).toBe("bad_request");
+    expect(apply(s, { type: "rate", playerId: a, stars: 2.5 }, t).error?.code).toBe("bad_request");
+    expect(apply(s, { type: "rate", playerId: a, stars: 4, bestSlide: 9 }, t).error?.code).toBe("bad_request");
+    s = run(s, { type: "rate", playerId: a, stars: 1 }, t).state;
+    s = run(s, { type: "rate", playerId: a, stars: 5, bestSlide: 0 }, t + 1).state; // mudou de ideia
+    expect(s.room.rating!.voted).toEqual([a]);
+    expect(s.ratings[0]![a]!.stars).toBe(5);
+    expect(s.room.phase).toBe("rating");
+    expect(b).toBeTruthy();
+  });
+
+  it("o prazo acaba e quem não votou fica de fora da média", () => {
+    let s = toRating(["Ana", "Beto", "Cris"]);
+    const r = s.room.rating!;
+    const a = s.seats.find((id) => id !== r.presenterId)!;
+    s = run(s, { type: "rate", playerId: a, stars: 4 }, later(50)).state;
+    s = closeRating(s);
+    expect(s.room.phase).toBe("intro");
+    expect(s.ratings[0]).toEqual({ [a]: { stars: 4, bestSlide: null, pivotOk: null } });
+  });
+
+  it("no fim: ranking por média, melhor slide, melhor virada e a corrente com os autores", () => {
+    let s = toRating(["Ana", "Beto", "Cris"]);
+    const order = s.deckOrder.length;
+    expect(order).toBe(3);
+    for (let pos = 0; pos < 3; pos++) {
+      const r = s.room.rating!;
+      expect(r.deckIndex).toBe(pos);
+      const raters = s.seats.filter((id) => id !== r.presenterId);
+      // a primeira apresentação é a melhor (5 estrelas); a segunda 3; a terceira 1
+      const stars = [5, 3, 1][pos]!;
+      const pivot = r.pivotSlide;
+      for (const id of raters) s = run(s, { type: "rate", playerId: id, stars, bestSlide: pos === 1 ? pivot : 0, pivotOk: pos === 1 }, later(50)).state;
+      if (pos < 2) {
+        expect(s.room.phase).toBe("intro");
+        s = openSlides(s);
+        for (let i = 0; i < 5; i++) s = run(s, { type: "next", playerId: s.room.presentation!.assistantId }, later(200)).state;
+      }
+    }
+    expect(s.room.phase).toBe("ended");
+    const res = s.room.results!;
+    expect(res.ranking.map((x) => x.avg)).toEqual([5, 3, 1]);
+    expect(res.ranking[0]!.deckIndex).toBe(0);
+    expect(res.ranking[0]!.votes).toBe(2);
+    // melhor slide: o da virada da apresentação 2 (2 escolhas) vence o slide 0 de cada uma (2 + 2 = empate por apresentação, 1ª que atingiu fica)
+    expect(res.bestSlide!.picks).toBe(2);
+    expect(res.bestPivot).toMatchObject({ ownerId: res.chains[1]!.ownerId, yes: 2 });
+    expect(res.bestPivot!.destination).toBe(res.chains[1]!.pivot);
+    expect(res.chains).toHaveLength(3);
+    for (const c of res.chains) {
+      expect(c.slides).toHaveLength(5);
+      expect(c.slides.every((x) => x.authorId !== c.ownerId)).toBe(true);
+      expect(c.theme).toBeTruthy();
+    }
+    // reiniciar limpa tudo
+    s = run(s, { type: "restart", playerId: "p0" }).state;
+    expect(s.room.results).toBeNull();
+    expect(s.room.rating).toBeNull();
+    expect(s.ratings).toEqual({});
+  });
+
+  it("sem plateia ou com o apresentador fora, não há avaliação", () => {
+    let s = toWriting(["Ana", "Beto", "Cris"]);
+    for (let r = 1; r <= GAME.rounds; r++) s = submitAll(s, `R${r}`);
+    s = openSlides(s);
+    const p = s.room.presentation!;
+    for (const id of s.seats.filter((x) => x !== p.presenterId)) s = run(s, { type: "disconnect", playerId: id }, later(10)).state;
+    for (let i = 0; i < 5; i++) s = tick(s, s.room.presentation!.slideEndsAt! + 1).state;
+    expect(s.room.phase).not.toBe("rating");
   });
 });

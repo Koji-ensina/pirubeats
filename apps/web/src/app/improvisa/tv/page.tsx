@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { TvEnded, TvGenreVote, TvIntro, TvLobby, TvPresenting, TvRoulette, TvWriting } from "@/components/improvisa/TvViews";
+import { TvEnded, TvRating, TvGenreVote, TvIntro, TvLobby, TvPresenting, TvRoulette, TvWriting } from "@/components/improvisa/TvViews";
 import { ImprovisaConnection, friendlyError, loadSeat, useConnection } from "@/lib/improvisa/connection";
 
 /** Telão: cria a sala, mostra o QR code e quem já entrou. Também é a rota curta para digitar na TV. */
@@ -87,6 +87,7 @@ export default function TvPage() {
       {state.phase === "writing" && <TvWriting {...view} />}
       {state.phase === "intro" && <TvIntro {...view} />}
       {state.phase === "presenting" && <TvPresenting {...view} />}
+      {state.phase === "rating" && <TvRating {...view} />}
       {state.phase === "ended" && <TvEnded {...view} />}
     </>
   );

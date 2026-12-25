@@ -357,14 +357,109 @@ export function PhonePresenting({ conn, state, me, clockOffset }: Props) {
   );
 }
 
-export function PhoneEnded({ conn }: Props) {
+function SlideChip({ state, slide }: { state: PublicRoomState; slide: { emoji: string; title: string; authorId: string } }) {
+  return (
+    <span className="imp-chip-slide">
+      <span aria-hidden="true">{slide.emoji}</span> <b>{slide.title}</b>
+      <small> · {who(state, slide.authorId)?.nickname ?? "?"}</small>
+    </span>
+  );
+}
+
+/** Depois de cada apresentação: estrelas, slide favorito e se a virada colou. */
+export function PhoneRating({ conn, state, me, clockOffset }: Props) {
+  const r = state.rating!;
+  const presenter = who(state, r.presenterId);
+  const sent = !!me && r.voted.includes(me.id);
+  const [stars, setStars] = useState(0);
+  const [best, setBest] = useState<number | null>(null);
+  const [pivotOk, setPivotOk] = useState<boolean | null>(null);
+  if (me?.id === r.presenterId) {
+    return (
+      <LookAtTv>
+        <b>👏 Você mandou bem!</b>
+        <br />A plateia está dando estrelas. <Timer endsAt={state.phaseEndsAt} clockOffset={clockOffset} />
+        <br />
+        {r.voted.length} avaliações até agora
+      </LookAtTv>
+    );
+  }
+  const submit = () => {
+    if (stars > 0) conn.send("rate", { stars, bestSlide: best, pivotOk });
+  };
+  return (
+    <section className="imp-card">
+      <h2 className="imp-h2">
+        ⭐ Como foi {presenter?.avatar} {presenter?.nickname}? <Timer endsAt={state.phaseEndsAt} clockOffset={clockOffset} />
+      </h2>
+      <div className="imp-stars" role="radiogroup" aria-label="Estrelas">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button key={n} type="button" role="radio" aria-checked={stars === n} aria-label={`${n} estrela${n > 1 ? "s" : ""}`} className={`imp-star${n <= stars ? " imp-star-on" : ""}`} onClick={() => setStars(n)}>
+            ★
+          </button>
+        ))}
+      </div>
+      <p className="imp-hint">Qual foi o melhor slide?</p>
+      <div className="imp-pick">
+        {r.slides.map((sl, i) => (
+          <button key={i} type="button" className={`imp-opt${best === i ? " imp-opt-on" : ""}`} aria-pressed={best === i} onClick={() => setBest(best === i ? null : i)}>
+            <SlideChip state={state} slide={sl} />
+          </button>
+        ))}
+      </div>
+      <p className="imp-hint">
+        🌀 A virada para <b>{r.pivot}</b> colou?
+      </p>
+      <div className="imp-row2">
+        <button type="button" className={`imp-btn${pivotOk === true ? " imp-btn-on" : ""}`} aria-pressed={pivotOk === true} onClick={() => setPivotOk(pivotOk === true ? null : true)}>
+          👍 Colou
+        </button>
+        <button type="button" className={`imp-btn${pivotOk === false ? " imp-btn-on" : ""}`} aria-pressed={pivotOk === false} onClick={() => setPivotOk(pivotOk === false ? null : false)}>
+          👎 Forçou
+        </button>
+      </div>
+      <button className="imp-btn imp-btn-big" disabled={stars === 0} onClick={submit}>
+        {sent ? "✔ Enviado (toque para atualizar)" : "Enviar avaliação"}
+      </button>
+    </section>
+  );
+}
+
+export function PhoneEnded({ conn, state, me }: Props) {
+  const res = state.results;
+  const myRank = res && me ? res.ranking.findIndex((x) => x.presenterId === me.id) : -1;
+  const mine = res && me ? res.chains.find((c) => c.ownerId === me.id) : undefined;
+  const medal = ["🥇", "🥈", "🥉"][myRank] ?? "🎤";
   return (
     <>
       <LookAtTv>
-        <b>🎉 Fim da apresentação!</b>
+        <b>🎉 Fim da partida!</b>
         <br />
-        Obrigado por jogar.
+        Olhe os resultados na TV.
       </LookAtTv>
+      {res && myRank >= 0 && (
+        <section className="imp-card">
+          <h2 className="imp-h2">
+            {medal} Sua apresentação: {res.ranking[myRank]!.votes ? `${res.ranking[myRank]!.avg.toFixed(1)} ★` : "sem votos"}
+          </h2>
+          {res.ranking[0] && <p className="imp-hint">Melhor apresentação da noite: {who(state, res.ranking[0].presenterId)?.nickname} ({res.ranking[0].avg.toFixed(1)} ★)</p>}
+        </section>
+      )}
+      {mine && (
+        <section className="imp-card">
+          <h2 className="imp-h2">🔗 Quem escreveu o quê na sua apresentação</h2>
+          <p className="imp-hint">
+            Tema: <b>{mine.theme}</b> · virada para <b>{mine.pivot}</b>
+          </p>
+          <ol className="imp-chain">
+            {mine.slides.map((sl, i) => (
+              <li key={i}>
+                <SlideChip state={state} slide={sl} /> {i === mine.pivotSlide && "🌀"}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
       <button className="imp-btn imp-btn-big" onClick={() => conn.send("restart", {})}>
         🔁 Jogar de novo
       </button>

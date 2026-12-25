@@ -215,9 +215,29 @@ function check(cond, msg) {
     } else {
       await assistant.getByRole("button", { name: /Próximo slide/ }).click();
     }
+    // a plateia avalia a apresentação (todos votando, a avaliação fecha antes do prazo)
+    await tv.getByText(/Dê estrelas para/).waitFor({ timeout: 20000 });
+    if (deck === 0) await shot(tv, "tv-avaliacao");
+    let rated = 0;
+    // espera todos os celulares desenharem a avaliação antes de votar (a última avaliação fecha a fase)
+    await Promise.all(phones.map((p) => p.locator('[role="radio"], :text("Você mandou bem")').first().waitFor({ timeout: 10000 })));
+    for (const p of phones) {
+      const star = p.getByRole("radio", { name: `${4 + (deck % 2)} estrelas` });
+      if (await star.count()) {
+        await star.click();
+        if (deck === 0) await shot(p, "cel-avaliacao");
+        await p.getByRole("button", { name: "Enviar avaliação" }).click();
+        rated++;
+      }
+    }
+    check(rated === 2, `apresentação ${deck + 1}: a plateia (2 pessoas) avaliou`);
     if (deck < 2) await tv.getByText(`Apresentação ${deck + 2} de 3`).waitFor({ timeout: 20000 });
   }
-  await tv.getByText("Fim da apresentação!").waitFor({ timeout: 15000 });
+  await tv.getByText("Resultado da noite").waitFor({ timeout: 15000 });
+  await tv.getByText("Melhor apresentação").waitFor();
+  await tv.getByText(/A corrente de/).waitFor();
+  check(true, "TV mostra prêmios e a revelação da corrente");
+  await shot(tv, "tv-resultado");
   await shot(tv, "tv-fim");
   check(true, "três apresentações, passando por assistente e por votação de pular");
   await phones[1].getByRole("button", { name: /Jogar de novo/ }).click();

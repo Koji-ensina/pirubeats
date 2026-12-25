@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { PhoneEnded, PhoneGenreVote, PhoneIntro, PhoneLobby, PhonePresenting, PhoneRoulette, PhoneWriting } from "@/components/improvisa/PhoneViews";
+import { PhoneEnded, PhoneRating, PhoneGenreVote, PhoneIntro, PhoneLobby, PhonePresenting, PhoneRoulette, PhoneWriting } from "@/components/improvisa/PhoneViews";
 import { ProfileForm } from "@/components/ProfileForm";
 import { ImprovisaConnection, friendlyError, loadSeat, roomExists, useConnection } from "@/lib/improvisa/connection";
 
@@ -156,6 +156,7 @@ export default function PlayerPage() {
           {state.phase === "writing" && <PhoneWriting {...view} task={snap.task} />}
           {state.phase === "intro" && <PhoneIntro {...view} />}
           {state.phase === "presenting" && <PhonePresenting {...view} />}
+          {state.phase === "rating" && <PhoneRating {...view} />}
           {state.phase === "ended" && <PhoneEnded {...view} />}
         </>
       )}

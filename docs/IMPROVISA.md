@@ -49,6 +49,13 @@ Rodar: `npm run dev:server` e `npm run dev:web`, depois `BASE=http://localhost:3
 
 `packages/improvisa/demo/` tem uma página que roda **o mesmo motor do servidor dentro do navegador**: a TV e quatro celulares aparecem na mesma tela, você joga no primeiro e bots jogam nos outros (dá para desligar o 🤖 e controlar qualquer um). Serve para ver e testar o jogo sem montar sala. Para gerar os arquivos: `node packages/improvisa/demo/build.mjs` (saem em `packages/improvisa/demo/dist/`, que não vai para o git). Para jogar de verdade com celulares é preciso o servidor Colyseus e o site rodando (`npm run dev:server` e `npm run dev`, mesma rede Wi-Fi) ou publicados numa hospedagem.
 
+### Avaliação e resultado (M3)
+
+- **Avaliação (15 s, fecha antes se todos votarem):** depois do último slide de cada apresentação, a plateia (todos menos quem apresentou) dá de 1 a 5 estrelas, escolhe o slide favorito e diz se a virada para o destino sorteado "colou" 👍 ou "forçou" 👎. Dá para mudar o voto até o prazo acabar. Os slides e o destino da virada só são revelados nesta fase, depois de apresentados. Sem plateia conectada, ou se o apresentador caiu, a avaliação é pulada.
+- **Prêmios (`results`, fase `ended`):** **melhor apresentação** (maior média de estrelas, empate pelo maior número de votos), **melhor slide** (mais escolhas de favorito) e **melhor virada** (mais "colou"). Quem não votou fica fora da média.
+- **Revelação da corrente:** a TV mostra o ranking e passa, a cada 9 s, cada apresentação com tema, destino da virada e o **autor de cada slide**. No celular, cada jogador vê a nota da própria apresentação e quem escreveu cada um dos seus slides.
+- Mensagem nova `rate { stars, bestSlide, pivotOk }`; estado público `rating` (slides, destino, quem votou) e `results`. Os votos individuais nunca saem do servidor.
+
 ## Conteúdo dos gêneros
 
 12 gêneros em `packages/improvisa/src/content/*.ts`: Documentário, Terror, Pitch de startup, Aula de escola, Fofoca, Receita de cozinha, Narração de esporte, Roteiro de viagem, Teleshopping, Telejornal, Reality show e Origem de super-herói. Cada um tem frase de apresentação, 24 temas, 20 viradas, 14 provocações da plateia (para o chat do M2, com `{slide}`) e 5 histórias de exemplo com 6 slides montados (360 no total). A régua de qualidade é `content.test.ts`. A galeria `/improvisa/exemplos` mostra tudo. Os destinos de virada, comuns a todos os gêneros, ficam em `pivots.ts`.
@@ -58,7 +65,7 @@ Como foi feito: 5 agentes em sequência (mecânica e mercado → referências �
 ## Próximos marcos
 
 - **M2 (feito):** chat da live, reações, espectadores fantasmas com as provocações do gênero e caos da plateia. Sem IA em tempo de execução (decisão do projeto): ampliar as frases prontas e as ferramentas de caos.
-- **M3:** resultado (estrelas, melhor slide, melhor virada) e revelação da corrente com os autores, estilo Gartic Phone. O resto da lista de correções P1/P2 da pesquisa (ajuda ao apresentador, rascunho do slide, entrada tardia como plateia) também cabe aqui.
+- **M3 (feito):** avaliação, prêmios e revelação da corrente. Falta o resto da lista de correções P1/P2 da pesquisa (ajuda ao apresentador, rascunho do slide, entrada tardia como plateia).
 - **M4:** imagens além de emoji, mais gêneros e temas, mais frases prontas nas mensagens do sistema (sem IA em execução).
 
 ## Pendências

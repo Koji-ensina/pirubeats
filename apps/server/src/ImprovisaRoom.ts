@@ -46,7 +46,7 @@ export interface ImprovisaServices {
   log?: (...args: unknown[]) => void;
 }
 
-const CLIENT_MESSAGES: ClientMessageType[] = ["ping", "ready", "vote", "submit", "next", "skip", "restart", "chat", "react", "chaos"];
+const CLIENT_MESSAGES: ClientMessageType[] = ["ping", "ready", "vote", "submit", "next", "skip", "restart", "chat", "react", "chaos", "rate"];
 
 /** Erro recusando a entrada: o Colyseus leva a mensagem ao navegador. */
 class JoinRefused extends Error {
@@ -215,6 +215,9 @@ export class ImprovisaRoom extends Room {
       case "skip":
       case "restart":
         action = { type, playerId };
+        break;
+      case "rate":
+        action = { type: "rate", playerId, stars: body.stars, bestSlide: body.bestSlide, pivotOk: body.pivotOk };
         break;
       case "chat":
         action = { type: "chat", playerId, text: body.text };

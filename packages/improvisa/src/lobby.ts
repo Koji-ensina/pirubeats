@@ -21,6 +21,8 @@ export function createRoomState(code: string, mode: GameMode = "role"): PublicRo
     order: [],
     presentation: null,
     feed: [],
+    rating: null,
+    results: null,
   };
 }
 

@@ -2,7 +2,7 @@
 // A TV e os celulares são só "janelas" para o mesmo estado; bots jogam no lugar dos outros.
 import { CHAT, SLIDE_LIMITS, apply, createGame, currentTask, genreById, missingPlayers, tick } from "./engine.js";
 
-const TIMINGS = { genreVoteMs: 12000, rouletteMs: 4500, writingFirstMs: 50000, writingMs: 35000, lastCallMs: 8000, introMs: 4500, slideMs: 16000, minSlideMs: 2500, ghostColdMs: 8000 };
+const TIMINGS = { ratingMs: 20000, genreVoteMs: 12000, rouletteMs: 4500, writingFirstMs: 50000, writingMs: 35000, lastCallMs: 8000, introMs: 4500, slideMs: 16000, minSlideMs: 2500, ghostColdMs: 8000 };
 const SEATS = [
   { id: "p1", nickname: "Você", avatar: "🦊" },
   { id: "p2", nickname: "Beto", avatar: "🐙" },
@@ -39,6 +39,7 @@ function newGame() {
   for (const k of Object.keys(botTimers)) delete botTimers[k];
   for (const k of Object.keys(myVote)) delete myVote[k];
   for (const k of Object.keys(draft)) delete draft[k];
+  for (const k of Object.keys(ratingDraft)) delete ratingDraft[k];
   cache.tv = cache.phone = null;
   seenFeed = 0;
   render();
@@ -89,6 +90,11 @@ function botStep() {
           const s = botSlide(task);
           dispatch({ type: "submit", playerId: id, ...s });
         }
+        break;
+      }
+      case "rating": {
+        const r = room.rating;
+        if (r && id !== r.presenterId && !r.voted.includes(id) && due(`${id}:rate${r.deckIndex}`, 2500, 9000)) dispatch({ type: "rate", playerId: id, stars: 3 + Math.floor(Math.random() * 3), bestSlide: Math.floor(Math.random() * r.slides.length), pivotOk: Math.random() < 0.65 });
         break;
       }
       case "presenting": {
@@ -215,11 +221,37 @@ function tvView(room) {
         },
       };
     }
-    default:
+    case "rating": {
+      const r = room.rating;
+      const pr = person(r.presenterId);
+      return {
+        key: `tv-rating-${r.deckIndex}`,
+        html: wrap(`<h2>⭐ Dê estrelas para ${pr.avatar} ${esc(pr.nickname)}! <small data-count="phase"></small></h2><ol class="strip">${r.slides.map((sl, i) => `<li class="${i === r.pivotSlide ? "pivot" : ""}"><span class="e">${esc(sl.emoji)}</span><b>${esc(sl.title)}</b><small>✍️ ${esc(person(sl.authorId)?.nickname)}</small>${i === r.pivotSlide ? `<em>🌀 virada para ${esc(r.pivot)}</em>` : ""}</li>`).join("")}</ol><p class="tv-sub" id="tv-rated"></p>`),
+        update(el) {
+          setCountdowns(el, room);
+          el.querySelector("#tv-rated").textContent = `${room.rating.voted.length} de ${room.players.length - 1} já avaliaram. Olhem o celular!`;
+        },
+      };
+    }
+    default: {
+      const res = room.results;
+      const nm = (id) => person(id);
+      const medals = ["🥇", "🥈", "🥉"];
+      const top = res.ranking[0];
+      const award = (title, main, sub) => `<div class="award"><small>${title}</small><b>${main}</b><span>${sub}</span></div>`;
       return {
         key: "tv-ended",
-        html: wrap(`<div class="tv-win">🎉</div><h2>Fim da apresentação!</h2><p class="tv-sub">Todo mundo apresentou. Foi bom? Então joguem de novo!</p><button class="btn" data-act="restart-demo">Jogar de novo</button>`),
+        html: `<div class="tv-center results"><h2>🏆 Resultado da noite</h2><div class="awards">${award("Melhor apresentação", top?.votes ? `${nm(top.presenterId).avatar} ${esc(nm(top.presenterId).nickname)}` : "—", top?.votes ? `${top.avg.toFixed(1)} ★` : "")}${award("Melhor slide", res.bestSlide ? `${esc(res.bestSlide.slide.emoji)} ${esc(res.bestSlide.slide.title)}` : "—", res.bestSlide ? `✍️ ${esc(nm(res.bestSlide.slide.authorId)?.nickname)} · ${res.bestSlide.picks} votos` : "")}${award("Melhor virada", res.bestPivot ? `🌀 ${esc(res.bestPivot.destination)}` : "—", res.bestPivot ? `✍️ ${esc(nm(res.bestPivot.slide.authorId)?.nickname)} · ${res.bestPivot.yes} “colou”` : "")}</div><ol class="rank">${res.ranking.map((r, k) => `<li>${medals[k] ?? "🎤"} ${nm(r.presenterId).avatar} ${esc(nm(r.presenterId).nickname)} <b>${r.votes ? r.avg.toFixed(1) + " ★" : "—"}</b></li>`).join("")}</ol><section class="chain" id="chain"></section><button class="btn" data-act="restart-demo">Jogar de novo</button></div>`,
+        update(el) {
+          const i = Math.floor(Date.now() / 9000) % res.chains.length;
+          const box = el.querySelector("#chain");
+          if (box.dataset.i === String(i)) return;
+          box.dataset.i = String(i);
+          const c = res.chains[i];
+          box.innerHTML = `<h3>🔗 A corrente de ${nm(c.ownerId).avatar} ${esc(nm(c.ownerId).nickname)}: <i>${esc(c.theme)}</i> → 🌀 <i>${esc(c.pivot)}</i></h3><ol class="strip small">${c.slides.map((sl, k) => `<li class="${k === c.pivotSlide ? "pivot" : ""}"><span class="e">${esc(sl.emoji)}</span><b>${esc(sl.title)}</b><small>✍️ ${esc(nm(sl.authorId)?.nickname)}</small></li>`).join("")}</ol>`;
+        },
       };
+    }
   }
 }
 
@@ -305,8 +337,16 @@ function phoneView(room, pid) {
     }
     case "presenting":
       return presentingView(room, pid, body, finish);
-    default:
-      return { key: `${pid}|ended`, html: body(`<div class="card big"><span class="e">🎉</span>Fim! Todo mundo apresentou.<br><br><button class="btn btn-big" data-act="restart">Jogar de novo</button></div>`), update: finish() };
+    case "rating":
+      return ratingView(room, pid, body, finish);
+    default: {
+      const res = room.results;
+      const rank = res.ranking.findIndex((x) => x.presenterId === pid);
+      const mine = res.chains.find((c) => c.ownerId === pid);
+      const medal = ["🥇", "🥈", "🥉"][rank] ?? "🎤";
+      const mineHtml = mine ? `<div class="card"><h3>🔗 Quem escreveu o quê na sua apresentação</h3><p class="hint">Tema: <b>${esc(mine.theme)}</b> · virada para <b>${esc(mine.pivot)}</b></p><ol class="chainlist">${mine.slides.map((sl, i) => `<li>${esc(sl.emoji)} <b>${esc(sl.title)}</b> <small>· ${esc(person(sl.authorId)?.nickname)}</small> ${i === mine.pivotSlide ? "🌀" : ""}</li>`).join("")}</ol></div>` : "";
+      return { key: `${pid}|ended`, html: body(`<div class="card big"><span class="e">🎉</span>Fim da partida! Olhe os resultados na TV.</div>${rank >= 0 ? `<div class="card"><h3>${medal} Sua apresentação: ${res.ranking[rank].votes ? res.ranking[rank].avg.toFixed(1) + " ★" : "sem votos"}</h3></div>` : ""}${mineHtml}<button class="btn btn-big" data-act="restart">Jogar de novo</button>`), update: finish() };
+    }
   }
 }
 
@@ -336,6 +376,34 @@ function writingView(room, pid, body, finish) {
     update: finish((el) => {
       el.querySelector("#last").hidden = !w.lastCall;
       el.querySelector("#go").disabled = !el.querySelector("#t").value.trim();
+    }),
+  };
+}
+
+const ratingDraft = {};
+
+function ratingView(room, pid, body, finish) {
+  const r = room.rating;
+  const pr = person(r.presenterId);
+  if (pid === r.presenterId)
+    return { key: `${pid}|rating|presenter`, html: body(`<div class="card big"><span class="e">👏</span>Você mandou bem! A plateia está dando estrelas.<p class="hint" id="n"></p></div>`), update: finish((el) => (el.querySelector("#n").textContent = `${room.rating.voted.length} avaliações até agora`)) };
+  const d = (ratingDraft[pid + r.deckIndex] ??= { stars: 0, best: null, pivot: null });
+  return {
+    key: `${pid}|rating|${r.deckIndex}`,
+    html: body(`<div class="card"><h3>⭐ Como foi ${pr.avatar} ${esc(pr.nickname)}? <span style="float:right" data-count="phase"></span></h3>
+      <div class="stars" id="stars">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-act="star" data-n="${n}" aria-label="${n} estrelas">★</button>`).join("")}</div>
+      <p class="hint">Qual foi o melhor slide?</p><div class="opts" id="best">${r.slides.map((sl, i) => `<button class="opt" data-act="best" data-i="${i}" aria-pressed="false">${esc(sl.emoji)} <b>${esc(sl.title)}</b><small>✍️ ${esc(person(sl.authorId)?.nickname)}</small></button>`).join("")}</div>
+      <p class="hint">🌀 A virada para <b>${esc(r.pivot)}</b> colou?</p>
+      <div class="row"><button class="btn" data-act="pivot" data-v="true" id="pv1">👍 Colou</button><button class="btn" data-act="pivot" data-v="false" id="pv0">👎 Forçou</button></div><br>
+      <button class="btn btn-big" data-act="rate" id="go" disabled>Enviar avaliação</button></div>`),
+    update: finish((el) => {
+      el.querySelectorAll("#stars button").forEach((b) => b.classList.toggle("on", Number(b.dataset.n) <= d.stars));
+      el.querySelectorAll("#best .opt").forEach((b) => b.setAttribute("aria-pressed", String(d.best === Number(b.dataset.i))));
+      el.querySelector("#pv1").classList.toggle("btn-on", d.pivot === true);
+      el.querySelector("#pv0").classList.toggle("btn-on", d.pivot === false);
+      const go = el.querySelector("#go");
+      go.disabled = d.stars === 0;
+      go.textContent = room.rating.voted.includes(pid) ? "✔ Enviado (toque para atualizar)" : "Enviar avaliação";
     }),
   };
 }
@@ -406,7 +474,18 @@ document.addEventListener("click", (e) => {
     if (dispatch({ type: "chaos", playerId: pid, kind: t.dataset.kind })) chaosAt[pid] = Date.now() + 15000;
   } else if (act === "next") dispatch({ type: "next", playerId: pid });
   else if (act === "skip") dispatch({ type: "skip", playerId: pid });
-  else if (act === "restart") dispatch({ type: "restart", playerId: pid });
+  else if (act === "star") ratingDraft[pid + game.room.rating.deckIndex].stars = Number(t.dataset.n);
+  else if (act === "best") {
+    const d = ratingDraft[pid + game.room.rating.deckIndex];
+    d.best = d.best === Number(t.dataset.i) ? null : Number(t.dataset.i);
+  } else if (act === "pivot") {
+    const d = ratingDraft[pid + game.room.rating.deckIndex];
+    const v = t.dataset.v === "true";
+    d.pivot = d.pivot === v ? null : v;
+  } else if (act === "rate") {
+    const d = ratingDraft[pid + game.room.rating.deckIndex];
+    dispatch({ type: "rate", playerId: pid, stars: d.stars, bestSlide: d.best, pivotOk: d.pivot });
+  } else if (act === "restart") dispatch({ type: "restart", playerId: pid });
   else if (act === "restart-demo") dispatch({ type: "restart", playerId: "p1" });
 });
 
