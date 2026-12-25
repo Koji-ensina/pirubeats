@@ -10,7 +10,7 @@ Jogo de festa no navegador: um jogador apresenta slides que nunca viu, criados a
 - **Gênero:** os jogadores votam no gênero (terror, documentário, pitch…); uma roleta sorteia entre os mais votados e depois o tema dentro do gênero.
 - **Slides:** corrente paralela (estilo Gartic Phone). Cada jogador tem um deck "dono"; a cada rodada cada um escreve um slide para o deck de outra pessoa, vendo só o slide anterior.
 - **Regra de ouro:** o conteúdo dos slides só sai do servidor quando liberado.
-- **Chat da live:** canto da TV, fundo transparente, mensagens e reações que sobem e somem. "Espectadores fantasmas" entram quando o chat esfria (modelos de frases primeiro; IA depois, com os modelos como plano B).
+- **Chat da live:** canto da TV, fundo transparente, mensagens e reações que sobem e somem. "Espectadores fantasmas" entram quando o chat esfria, sempre com frases prontas (**decisão: nenhum modelo de IA em tempo de execução; todo conteúdo é preset**).
 
 ## O que já existe (M0 + M1)
 
@@ -57,7 +57,7 @@ Como foi feito: 5 agentes em sequência (mecânica e mercado → referências �
 
 ## Próximos marcos
 
-- **M2 (feito):** chat da live, reações, espectadores fantasmas com as provocações do gênero e caos da plateia. Falta o fantasma por IA (Claude Haiku) e mais ferramentas de caos.
+- **M2 (feito):** chat da live, reações, espectadores fantasmas com as provocações do gênero e caos da plateia. Sem IA em tempo de execução (decisão do projeto): ampliar as frases prontas e as ferramentas de caos.
 - **M3:** resultado (estrelas, melhor slide, melhor virada) e revelação da corrente com os autores, estilo Gartic Phone. O resto da lista de correções P1/P2 da pesquisa (ajuda ao apresentador, rascunho do slide, entrada tardia como plateia) também cabe aqui.
 - **M4:** imagens além de emoji, mais gêneros e temas, IA nas mensagens do sistema.
 
