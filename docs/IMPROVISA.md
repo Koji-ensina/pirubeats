@@ -59,7 +59,7 @@ Como foi feito: 5 agentes em sequência (mecânica e mercado → referências �
 
 - **M2 (feito):** chat da live, reações, espectadores fantasmas com as provocações do gênero e caos da plateia. Sem IA em tempo de execução (decisão do projeto): ampliar as frases prontas e as ferramentas de caos.
 - **M3:** resultado (estrelas, melhor slide, melhor virada) e revelação da corrente com os autores, estilo Gartic Phone. O resto da lista de correções P1/P2 da pesquisa (ajuda ao apresentador, rascunho do slide, entrada tardia como plateia) também cabe aqui.
-- **M4:** imagens além de emoji, mais gêneros e temas, IA nas mensagens do sistema.
+- **M4:** imagens além de emoji, mais gêneros e temas, mais frases prontas nas mensagens do sistema (sem IA em execução).
 
 ## Pendências
 
